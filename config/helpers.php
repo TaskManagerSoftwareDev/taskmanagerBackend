@@ -2,15 +2,20 @@
 // Send one JSON response and stop processing this request.
 function respond(array $data, int $status = 200): void
 {
+    $json = json_encode($data, JSON_THROW_ON_ERROR);
     http_response_code($status);
-    echo json_encode($data, JSON_THROW_ON_ERROR);
+    echo $json;
     exit;
 }
 
-// Throw a controlled error; index.php turns it into JSON and rolls back open transactions.
+// Only errors raised through this class are safe to return to API clients.
+final class RequestError extends RuntimeException
+{
+}
+
 function requestError(string $message, int $status = 422): never
 {
-    throw new RuntimeException($message, $status);
+    throw new RequestError($message, $status);
 }
 
 // Accept only JSON objects, preventing arrays or malformed JSON from becoming request fields.
@@ -40,11 +45,11 @@ function readJson(): array
 function textField(array $data, string $name, int $maximum, bool $required = true): string
 {
     $value = $data[$name] ?? '';
-    if (!is_string($value)) {
-        requestError("$name must be text.");
+    if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || str_contains($value, "\0")) {
+        requestError("$name must be valid text without null characters.");
     }
-    $value = trim($value);
-    if (($required && $value === '') || mb_strlen($value) > $maximum) {
+    $value = preg_replace('/\A[\s\p{Z}]+|(?<![\s\p{Z}])[\s\p{Z}]+\z/u', '', $value);
+    if (($required && $value === '') || mb_strlen($value, 'UTF-8') > $maximum) {
         requestError("$name is required and must be at most $maximum characters.");
     }
     return $value;
@@ -55,7 +60,7 @@ function allowedFields(array $data, array $allowed): void
 {
     foreach (array_keys($data) as $name) {
         if (!in_array($name, $allowed, true)) {
-            requestError("Unknown field: $name.");
+            requestError('Request contains an unsupported field.');
         }
     }
 }
@@ -116,4 +121,23 @@ function authenticatedUserId(): int
         requestError('Login is required.', 401);
     }
     return (int) $_SESSION['user_id'];
+}
+
+// Trust the web server's HTTPS flag or explicit deployment configuration.
+function secureSessionCookie(): bool
+{
+    return getenv('SESSION_SECURE') === '1'
+        || in_array(strtolower($_SERVER['HTTPS'] ?? ''), ['on', '1'], true);
+}
+
+function newCsrfToken(): string
+{
+    return bin2hex(random_bytes(32));
+}
+
+function logServerFailure(Throwable $exception): void
+{
+    // Exception messages and traces can include connection details or request arguments.
+    error_log(sprintf('Taskiefy server error [%s %s] in %s:%d',
+        get_class($exception), $exception->getCode(), basename($exception->getFile()), $exception->getLine()));
 }

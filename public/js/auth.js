@@ -36,6 +36,11 @@ form.addEventListener('submit', event => {
         password.focus();
         return;
     }
+    if (registering && /^[\s\p{Z}]+$/u.test(password.value)) {
+        message('Password cannot consist only of whitespace.', true);
+        password.focus();
+        return;
+    }
     if (registering && byId('confirm-password').value !== password.value) {
         message('The passwords must match.', true);
         byId('confirm-password').focus();

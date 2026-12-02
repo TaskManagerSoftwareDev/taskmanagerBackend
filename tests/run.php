@@ -4,6 +4,7 @@
 putenv('DB_NAME=task_manager_test');
 putenv('SESSION_SECURE=0');
 require dirname(__DIR__) . '/config/database.php';
+require dirname(__DIR__) . '/config/helpers.php';
 
 $pdo = null;
 $server = null;
@@ -29,17 +30,34 @@ function newClient(): array
 }
 
 // Check HTML and static responses without assuming every route returns JSON.
-function publicRequest(string $path, int $expected, string $expectedText, string $contentType): void
+function publicRequest(string $path, int $expected, string $expectedText, string $contentType,
+    ?string $requiredHeader = null): void
 {
     global $baseUrl;
     $curl = curl_init($baseUrl . $path);
-    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
+    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10,
+        CURLOPT_HEADER => $requiredHeader !== null]);
     $response = curl_exec($curl);
     check($response !== false, 'Public route must respond: ' . $path);
     check(curl_getinfo($curl, CURLINFO_RESPONSE_CODE) === $expected, 'Public route status: ' . $path);
     check(str_contains(curl_getinfo($curl, CURLINFO_CONTENT_TYPE) ?: '', $contentType), 'Public route content type: ' . $path);
     check(str_contains($response, $expectedText), 'Public route content: ' . $path);
+    if ($requiredHeader !== null) {
+        $headers = substr($response, 0, curl_getinfo($curl, CURLINFO_HEADER_SIZE));
+        check(stripos($headers, $requiredHeader) !== false, 'Expected response header on ' . $path);
+    }
     unset($curl);
+}
+
+function sessionCookie(array $client): array
+{
+    foreach (file($client['cookie'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $fields = explode("\t", $line);
+        if (count($fields) === 7 && $fields[5] === 'task_manager_session') {
+            return $fields;
+        }
+    }
+    return [];
 }
 
 // Send a real HTTP request, carrying cookies just as a browser would.
@@ -66,7 +84,7 @@ function request(array &$client, string $method, string $path, ?array $body = nu
     // Flush cookies before the next request creates a fresh cURL handle.
     curl_setopt($curl, CURLOPT_COOKIELIST, 'FLUSH');
     unset($curl);
-    check($status === $expected, "$method $path expected $expected, got $status: $response");
+    check($status === $expected, "$method $path expected $expected, got $status.");
     $json = json_decode($response, true, 32, JSON_THROW_ON_ERROR);
     if (isset($json['csrf_token'])) {
         $client['token'] = $json['csrf_token'];
@@ -135,8 +153,15 @@ try {
         usleep(100000);
     }
     check($ready, 'Test server must start.');
+    check(!secureSessionCookie(), 'Local HTTP defaults to a regular session cookie.');
+    $_SERVER['HTTPS'] = 'on';
+    check(secureSessionCookie(), 'Web server HTTPS detection enables Secure cookies.');
+    unset($_SERVER['HTTPS']);
+    putenv('SESSION_SECURE=1');
+    check(secureSessionCookie(), 'Explicit TLS termination configuration enables Secure cookies.');
+    putenv('SESSION_SECURE=0');
     // Preserve pretty API routes while adding explicit index.php routes for Apache without rewriting.
-    publicRequest('/login.html', 200, 'id="auth-form"', 'text/html');
+    publicRequest('/login.html', 200, 'id="auth-form"', 'text/html', "frame-ancestors 'none'");
     publicRequest('/register.html', 200, 'id="username"', 'text/html');
     publicRequest('/app.html', 200, 'id="task-rows"', 'text/html');
     foreach (['dashboard', 'tasks', 'progress'] as $view) {
@@ -151,6 +176,7 @@ try {
     }
     publicRequest('/styles.css', 200, '.table-scroll', 'text/css');
     publicRequest('/favicon.svg', 200, '<svg', 'image/svg+xml');
+    publicRequest('/api/me', 200, '"user":null', 'application/json', 'SameSite=Lax');
     publicRequest('/app.js', 200, 'textContent', 'text/javascript');
     foreach (['api', 'auth', 'ui', 'tasks', 'goals', 'overview'] as $module) {
         publicRequest('/js/' . $module . '.js', 200, 'const ', 'text/javascript');
@@ -164,6 +190,9 @@ try {
     $password = 'Student-password-123';
 
     $me = request($alice, 'GET', '/api/me');
+    $guestCookie = sessionCookie($alice);
+    check(str_starts_with($guestCookie[0] ?? '', '#HttpOnly_') && ($guestCookie[3] ?? '') === 'FALSE',
+        'The local HTTP cookie is HttpOnly and usable without TLS.');
     request($alice, 'POST', '/create', [], 405);
     $explicitMe = request($alice, 'GET', '/index.php/api/me');
     check($explicitMe['csrf_token'] === $me['csrf_token'], 'Explicit front-controller routes share the same session.');
@@ -171,6 +200,12 @@ try {
     request($alice, 'GET', '/api/tasks', null, 401);
     request($alice, 'POST', '/api/register', [], 403, false);
     request($alice, 'POST', '/api/register', ['username' => '', 'email' => 'bad', 'password' => 'short'], 422);
+    $signup = ['username' => 'Alice', 'email' => $email, 'password' => $password];
+    request($alice, 'POST', '/api/register', array_replace($signup, ['username' => "\u{00A0}\u{2003}"]), 422);
+    request($alice, 'POST', '/api/register', array_replace($signup, ['username' => str_repeat('a', 51)]), 422);
+    request($alice, 'POST', '/api/register', array_replace($signup, ['email' => 'not-an-email']), 422);
+    request($alice, 'POST', '/api/register', array_replace($signup, ['password' => str_repeat(' ', 8)]), 422);
+    request($alice, 'POST', '/api/register', array_replace($signup, ['password' => str_repeat('é', 37)]), 422);
     $registered = request($alice, 'POST', '/api/register', ['username' => 'Alice', 'email' => $email, 'password' => $password], 201);
     $createdUserIds[] = $registered['user']['user_id'];
     check(!isset($registered['user']['password_hash']), 'Registration must not expose a hash.');
@@ -181,7 +216,10 @@ try {
     request($alice, 'POST', '/api/register', ['username' => 'Duplicate', 'email' => strtoupper($email), 'password' => $password], 409);
     request($alice, 'POST', '/api/login', ['email' => $email, 'password' => 'wrong'], 401);
     $oldToken = $alice['token'];
-    request($alice, 'POST', '/api/login', ['email' => strtoupper($email), 'password' => $password]);
+    $login = request($alice, 'POST', '/api/login', ['email' => strtoupper($email), 'password' => $password]);
+    check(!isset($login['user']['password_hash']), 'Login must not expose a password hash.');
+    check(isset(sessionCookie($alice)[6]) && sessionCookie($alice)[6] !== $guestCookie[6],
+        'Successful login replaces the session cookie.');
     check($alice['token'] !== $oldToken, 'Login rotates the CSRF token.');
     check(request($alice, 'GET', '/api/me')['user']['username'] === 'Alice', 'The session remembers the user.');
     check(request($alice, 'GET', '/index.php/api/me')['user']['username'] === 'Alice', 'MAMP fallback paths preserve authenticated sessions.');
@@ -191,12 +229,17 @@ try {
     check(count(request($alice, 'GET', '/api/categories')['categories']) === 3, 'Default categories exist.');
 
     request($alice, 'POST', '/api/tasks', ['title' => ''], 422);
+    request($alice, 'POST', '/api/tasks', ['title' => "\u{2003}"], 422);
+    request($alice, 'POST', '/api/tasks', ['title' => 'Notes', 'description' => "line\0break"], 422);
+    request($alice, 'POST', '/api/tasks', ['title' => str_repeat('a', 256)], 422);
     request($alice, 'POST', '/api/tasks', ['title' => ['bad']], 422);
     request($alice, 'POST', '/api/tasks', ['title' => 'Invalid category', 'category_id' => 2147483647], 422);
     request($alice, 'POST', '/api/tasks', ['title' => 'Invalid status', 'status' => 'Done'], 422);
     request($alice, 'POST', '/api/tasks', ['title' => 'Wrong owner', 'user_id' => 2], 422);
     request($alice, 'POST', '/api/tasks', null, 400, true, '{broken');
     request($alice, 'POST', '/api/tasks', null, 400, true, '[]');
+    request($alice, 'POST', '/api/tasks', null, 413, true, str_repeat(' ', 65537));
+    request($alice, 'GET', '/api/dashboard?include=unknown', null, 422);
     $task = request($alice, 'POST', '/api/tasks', ['title' => 'Finish CSC 350 Project', 'category_id' => $school], 201)['task'];
     $taskId = $task['task_id'];
     check($task['status'] === 'Incomplete', 'A task starts incomplete.');
@@ -213,6 +256,7 @@ try {
     request($alice, 'GET', '/api/tasks?page=0', null, 422);
     request($alice, 'GET', '/api/tasks?limit=101', null, 422);
     request($alice, 'GET', '/api/tasks?search[]=bad', null, 422);
+    request($alice, 'GET', '/api/tasks?search=' . rawurlencode("\xFF"), null, 422);
     $editedTask = request($alice, 'PUT', "/api/tasks/$taskId", ['title' => 'Revised project', 'description' => 'Prepare M2', 'category_id' => $work, 'status' => 'Completed'])['task'];
     check($editedTask['description'] === 'Prepare M2' && $editedTask['category_id'] === $work, 'Task editing persists changes.');
     check(request($alice, 'PATCH', "/api/tasks/$taskId/status", ['status' => 'Incomplete'])['task']['status'] === 'Incomplete', 'Status can be toggled.');
@@ -277,12 +321,16 @@ try {
     $createdUserIds[] = $bobUser['user']['user_id'];
     request($bob, 'POST', '/api/login', ['email' => $bobEmail, 'password' => $password]);
     check(request($bob, 'GET', '/api/tasks')['tasks'] === [], 'Bob cannot list Alice tasks.');
+    check(request($bob, 'GET', '/api/tasks?search=Revised&category_id=' . $work
+        . '&status=Incomplete&page=1&limit=1')['tasks'] === [], 'Search and pagination preserve task ownership.');
     check(request($bob, 'GET', '/api/goals')['goals'] === [], 'Bob cannot list Alice goals.');
     check(request($bob, 'GET', '/api/goals?progress_date=2026-09-29')['goals'] === [],
         'Goal summaries preserve account ownership.');
     request($alice, 'PUT', "/api/goals/$goalId", array_replace($goalData, ['status' => 'Completed']));
     check(request($bob, 'GET', '/api/goals?status=Completed')['goals'] === [], 'Completed goal queries remain scoped to their user.');
     check(request($bob, 'GET', '/api/dashboard')['total_tasks'] === 0, 'Dashboard is scoped to its user.');
+    check(request($bob, 'GET', '/api/dashboard?include=goal_counts')['completed_goals'] === 0,
+        'Opt-in dashboard counts preserve goal ownership.');
     request($bob, 'GET', "/api/tasks/$taskId", null, 404);
     request($bob, 'PUT', "/api/tasks/$taskId", ['title' => 'Stolen'], 404);
     request($bob, 'PATCH', "/api/tasks/$taskId/status", ['status' => 'Completed'], 404);
@@ -292,6 +340,10 @@ try {
     request($bob, 'DELETE', "/api/goals/$goalId", null, 404);
     request($bob, 'GET', "/api/goals/$goalId/progress", null, 404);
     request($bob, 'POST', "/api/goals/$goalId/progress", ['progress_value' => 1, 'completion_date' => '2026-09-29'], 404);
+    $statement = $pdo->prepare('DELETE FROM users WHERE user_id = :id');
+    $statement->execute(['id' => $bobUser['user']['user_id']]);
+    request($bob, 'GET', '/api/dashboard', null, 401);
+    check(request($bob, 'GET', '/api/me')['user'] === null, 'Removing the test account clears its active session.');
 
     request($alice, 'GET', '/api/unknown', null, 404);
     request($alice, 'POST', '/api/dashboard', [], 405);
@@ -306,6 +358,7 @@ try {
     $statement->execute(['id' => $goalId]);
     check((int) $statement->fetchColumn() === 0, 'Deleting a goal cascades to its progress records.');
     request($alice, 'POST', '/api/logout');
+    check(sessionCookie($alice) === [], 'Logout expires the session cookie.');
     request($alice, 'GET', '/api/dashboard', null, 401);
     check(request($alice, 'GET', '/api/me')['user'] === null, 'Logout clears authentication.');
     echo "PASS: $checks checks using real HTTP requests and task_manager_test.\n";

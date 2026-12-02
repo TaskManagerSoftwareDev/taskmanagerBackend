@@ -362,6 +362,17 @@ Other useful concepts:
 - A constructor saves the connection in `$this->pdo`, so other methods in that object can use it. `private` means only that class can directly access the property. `array|false` means a function returns either a row or `false` if none was found. `never` means a function always throws or exits.
 - JSON strings are data. The frontend displays user text with `textContent`; it does not insert descriptions or titles as raw HTML.
 
+## Security
+
+- PHP hashes passwords with `password_hash()` and checks them with `password_verify()`. Successful login rotates the session ID and CSRF token. Logout destroys the session and expires the cookie. Protected requests verify that the session's user still exists.
+- The session cookie uses HttpOnly and SameSite=Lax. The web server's HTTPS flag enables Secure automatically. For a deployment where a reverse proxy ends HTTPS, set `SESSION_SECURE=1` explicitly. Local HTTP development uses `SESSION_SECURE=0`.
+- PHP checks the CSRF token for writes, including account and logout requests. The task, goal, progress, and dashboard queries use the session's user ID. PDO prepared statements bind input values, and server-side validation checks supported fields, types, lengths, and limits.
+- Taskiefy renders user text with `textContent`. Its Content Security Policy allows same-origin resources and prevents the app from being framed. PHP sends the policy for its responses. Apache requires `mod_headers` for the same policy on the directly served login and registration pages.
+- Unexpected API errors return a generic JSON message. The exception log records error type, code, file, and line. The frontend checks JSON responses and times out after 15 seconds. It keeps failed form drafts and asks users to verify whether a timed-out write was saved before trying again.
+- Run `php tests/run.php` against `task_manager_test` to exercise the security cases, including separate accounts, session and cookie behavior, CSRF, validation, and private-file routing. See [the Phase 2 report](docs/phase2-security-report.md) for results and manual checks.
+
+Use HTTPS in a deployment and keep `.env` outside the web root. Taskiefy has no application-level login rate limiter. Production should enforce a rate limit at the hosting or proxy layer. PHP's session storage and retention settings govern normal session expiry.
+
 ## Run the tests
 
 Create the separate test database once (already done in this workspace):
@@ -398,4 +409,4 @@ The backend suite exercises real HTTP requests. Use the manual verification step
 
 If a test fails, the script prints the error and the temporary server-log path. Connection errors usually mean PostgreSQL is stopped or the `.env` role/password does not match your server. A `could not find driver` error means PHP needs `pdo_pgsql`. If `/api/me` works but writes return `403`, check that your cookie jar and current CSRF token belong to the same session.
 
-Keep `.env` private. Use HTTPS and `SESSION_SECURE=1` when deploying; local HTTP uses `0`. If local login does not persist, verify that `SESSION_SECURE=0`, cookies are allowed, and all page/API requests use the same host and port. This project implements the course backend and browser workspace. Production deployment would need its own server configuration and operational review.
+If local login does not persist, verify that `SESSION_SECURE=0`, cookies are allowed, and all page/API requests use the same host and port.
