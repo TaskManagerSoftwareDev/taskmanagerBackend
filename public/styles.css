@@ -1,12 +1,13 @@
 :root {
     color-scheme: light;
-    font: 16px/1.5 system-ui, -apple-system, sans-serif;
+    font: 100%/1.5 system-ui, -apple-system, sans-serif;
     color: #29213c;
     background: radial-gradient(ellipse at 0 100%, #e7d5ef, transparent 56%) fixed, #f0e4f8;
     --surface: #eee2fa;
     --blue-surface: #e4edff;
     --chrome: #eadcf6f5;
     --line: #d9c8eb;
+    --control-border: #726484;
     --muted: #60566d;
     --primary: #6338b1;
     --primary-dark: #4e298e;
@@ -78,6 +79,7 @@ a:hover { color: var(--primary); }
     position: sticky;
     top: 0;
     height: 100dvh;
+    overflow-y: auto;
     padding: 25px 14px 18px;
     background: var(--chrome);
     border-right: 1px solid var(--line);
@@ -118,7 +120,7 @@ a:hover { color: var(--primary); }
     font-weight: 700;
 }
 .account { display: flex; gap: 10px; align-items: center; font-size: .875rem; min-width: 0; }
-#account-name { max-width: min(48vw, 24ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#account-name { max-width: min(48vw, 24ch); overflow-wrap: anywhere; }
 .avatar { border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); }
 #content { max-width: 1440px; margin: 0 auto; padding: 26px clamp(20px, 2.6vw, 42px) 46px; }
 #content:focus { outline-offset: -4px; }
@@ -211,7 +213,8 @@ progress::-moz-progress-bar { background: var(--primary); border-radius: 5px; }
 
 label { display: block; margin-bottom: 5px; font-size: .875rem; font-weight: 650; }
 button, input, select, textarea { font: inherit; font-size: .925rem; }
-input, select, textarea { width: 100%; min-width: 0; padding: 9px 10px; color: inherit; background: var(--blue-surface); border: 1px solid #8793ae; border-radius: 7px; }
+input, select, textarea { width: 100%; min-width: 0; padding: 9px 10px; color: inherit; background: var(--blue-surface); border: 1px solid var(--control-border); border-radius: 7px; }
+input::placeholder { color: var(--muted); opacity: 1; }
 input, select { min-height: 44px; }
 textarea { resize: vertical; }
 button {
@@ -226,9 +229,9 @@ button {
     overflow-wrap: anywhere;
 }
 button:hover { background: var(--primary-dark); }
-button.secondary, button.danger { color: #443555; background: var(--blue-surface); border-color: #a3add0; }
+button.secondary, button.danger { color: #443555; background: var(--blue-surface); border-color: var(--control-border); }
 button.secondary:hover { background: #d7e3fb; }
-button.danger { color: var(--danger); border-color: #e1b4bf; }
+button.danger { color: var(--danger); border-color: var(--danger); }
 button.danger:hover { background: var(--danger-soft); }
 button.destructive { background: var(--danger); border-color: var(--danger); }
 button.destructive:hover { background: #851c2c; }
@@ -270,6 +273,9 @@ dialog h2 { margin-bottom: 12px; }
 .entries { margin: 10px 0 0; padding-left: 20px; }
 .message:not(:empty) { margin-bottom: 14px; padding: 10px 13px; color: var(--success); background: var(--success-soft); border: 1px solid #aad1bb; border-radius: 7px; }
 .message.error:not(:empty) { color: var(--danger); background: var(--danger-soft); border-color: #e1b4bf; }
+.form-help { margin-bottom: 10px; }
+.field-error:not(:empty) { margin-top: 5px; color: var(--danger); font-size: .875rem; }
+[aria-invalid="true"] { border-color: var(--danger); }
 #session-retry { margin-top: 12px; }
 
 body[data-page] { display: grid; place-items: center; padding: 20px; }
@@ -298,7 +304,7 @@ body[data-page] { display: grid; place-items: center; padding: 20px; }
 }
 @media (max-width: 850px) {
     .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-    .sidebar { position: static; height: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .sidebar { position: static; height: auto; overflow: visible; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
     .sidebar-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0; }
     .menu-toggle { display: block; }
     .sidebar-menu { display: none; margin-top: 12px; }
@@ -331,4 +337,7 @@ body[data-page] { display: grid; place-items: center; padding: 20px; }
     .topbar { padding-inline: 14px; }
     .form-grid { grid-template-columns: 1fr; }
     .row-actions button { min-height: 44px; }
+}
+@media (pointer: coarse) {
+    button, .recent-card .preview button { min-height: 44px; }
 }

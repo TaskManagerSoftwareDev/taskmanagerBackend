@@ -396,6 +396,16 @@ The summary reports totals, status counts, average server duration, database con
 
 Keep log files outside the web root and Git. For a deployment, restrict file access and configure PHP or the host to rotate and expire logs. Review access-log formats separately so the web server does not record query strings or sensitive headers. See the [Phase 4 observability report](docs/phase4-observability-report.md) for examples and measured results.
 
+## Accessibility and responsive layouts
+
+- Use **Tab** and **Shift+Tab** to move between controls. The workspace's first tab stop is **Skip to content**. Use **Enter** or **Space** to activate buttons and **Escape** to dismiss a dialog or an open mobile menu. In task and goal dialogs, the first field receives focus. Closing a dialog restores its opener when possible. If a completed action replaces the focused row, focus returns to the view heading.
+- Forms label their inputs and identify required fields. Custom validation marks the field and links its error message. Task search announces matching results, and save and progress actions retain their live feedback. Form controls have a visible focus outline and higher-contrast borders.
+- The navigation collapses on smaller screens. Task rows become cards, and dialogs can scroll within short viewports. Phase 6 tested 320, 375, 390, 768, 1024, and 1440 CSS px, a landscape viewport, and a 200% text-size simulation in Chrome. The app uses no interface animations.
+
+Run the [browser journeys](#browser-journeys) for the keyboard-only and reflow checks. To repeat an automated audit, follow the [Lighthouse procedure](#performance-testing), select **Accessibility**, and audit Login, Registration, Dashboard, My Tasks, Goals, and Progress. Keep the authenticated session for the last four. Open representative dialogs and check their focus and errors separately.
+
+The [Phase 6 report](docs/phase6-accessibility-report.md) and [sanitized measurements](docs/accessibility/phase6-measurements.json) record the findings, scores, and test limits. Screen-reader behavior, other browsers, and browser-toolbar zoom still need independent verification.
+
 ## Performance testing
 
 1. Start Taskiefy with a disposable test account. Use representative data such as 12 tasks and two active goals with progress.
@@ -443,7 +453,7 @@ npm install --prefix "$qa_tools" playwright
 NODE_PATH="$qa_tools/node_modules" node tests/browser.cjs
 ```
 
-If Google Chrome is already installed, you can skip the Chromium download and run `TASKIEFY_BROWSER_CHANNEL=chrome NODE_PATH="$qa_tools/node_modules" node tests/browser.cjs` instead. The runner starts its own local PHP server against `task_manager_test`. It uses separate browser sessions and removes its generated accounts and dependent records after the run. It covers new-user onboarding, daily and weekly goal tracking, recovery after a rejected form submission, and two-account isolation.
+If Google Chrome is already installed, you can skip the Chromium download and run `TASKIEFY_BROWSER_CHANNEL=chrome NODE_PATH="$qa_tools/node_modules" node tests/browser.cjs` instead. The runner starts its own local PHP server against `task_manager_test`. It uses separate browser sessions and removes its generated accounts and dependent records after the run. It covers new-user onboarding, daily and weekly goal tracking, recovery after a rejected form submission, two-account isolation, keyboard-only use, and responsive layouts.
 
 ### Syntax and manual checks
 

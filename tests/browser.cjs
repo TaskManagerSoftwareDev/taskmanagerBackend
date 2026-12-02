@@ -240,6 +240,202 @@ async function isolationJourney(browser) {
     }
 }
 
+async function tabTo(page, selector) {
+    await page.locator(selector).first().waitFor();
+    for (let step = 0; step < 75; step++) {
+        if (await page.evaluate(s => document.activeElement.matches(s), selector)) return;
+        await page.keyboard.press('Tab');
+    }
+    throw new Error('Could not reach ' + selector + ' with Tab.');
+}
+
+async function keyAction(page, selector) {
+    await tabTo(page, selector);
+    await page.keyboard.press('Enter');
+}
+
+async function keyboardJourney(browser) {
+    const context = await browser.newContext({ baseURL: base, timezoneId: timezone, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    const email = 'taskiefy-qa-' + randomUUID() + '@example.test';
+    fixtureEmails.add(email);
+    async function enter(selector, text) {
+        await tabTo(page, selector);
+        await page.keyboard.press('ControlOrMeta+A');
+        await page.keyboard.insertText(text);
+    }
+
+    try {
+        await page.goto('/register.html');
+        await enter('#username', fixtureName);
+        await enter('#email', email);
+        await enter('#password', fixturePassword);
+        await enter('#confirm-password', 'Temporary mismatch');
+        await keyAction(page, '.auth-submit:enabled');
+        await visible(page, 'The passwords must match.');
+        const invalid = page.locator('#confirm-password');
+        assert.equal(await invalid.getAttribute('aria-invalid'), 'true');
+        assert.equal(await invalid.getAttribute('aria-describedby'), 'confirm-password-error');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'confirm-password');
+        await enter('#confirm-password', fixturePassword);
+        assert.equal(await invalid.getAttribute('aria-invalid'), null);
+        await keyAction(page, '.auth-submit:enabled');
+        await page.waitForURL('**/login.html?registered=1');
+
+        await enter('#email', email);
+        await enter('#password', fixturePassword);
+        await keyAction(page, '#password-toggle');
+        assert.equal(await page.locator('#password').getAttribute('type'), 'text');
+        await page.keyboard.press('Space');
+        assert.equal(await page.locator('#password').getAttribute('type'), 'password');
+        await keyAction(page, '.auth-submit:enabled');
+        await heading(page, 'Welcome back, ' + fixtureName).waitFor();
+
+        await tabTo(page, '.skip-link');
+        await page.keyboard.press('Enter');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'content');
+        const create = '[data-panel=dashboard] [data-create=task]';
+        await keyAction(page, create);
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'task-title');
+        await page.keyboard.press('Escape');
+        await page.locator('#task-dialog').waitFor({ state: 'hidden' });
+        assert.ok(await page.evaluate(s => document.activeElement.matches(s), create));
+        await keyAction(page, create);
+        await enter('#task-title', 'Keyboard draft');
+        await keyAction(page, '#task-save:enabled');
+        await page.locator('#task-dialog').waitFor({ state: 'hidden' });
+
+        await keyAction(page, '[data-nav=tasks]');
+        await keyAction(page, '[aria-label="Edit task Keyboard draft"]');
+        await enter('#task-title', 'Keyboard task');
+        await keyAction(page, '#task-save:enabled');
+        await visible(page.locator('#task-rows'), 'Keyboard task');
+        await page.waitForFunction(() => document.activeElement.id === 'tasks-heading');
+        await keyAction(page, '[aria-label="Complete task Keyboard task"]');
+        await visible(page.locator('#task-rows'), 'Completed');
+        await enter('#search', 'Missing keyboard task');
+        await page.waitForFunction(() => document.getElementById('tasks-announcement').textContent === 'No matching tasks.');
+        await enter('#search', 'Keyboard task');
+        await tabTo(page, '#filter-status');
+        await page.keyboard.press('c');
+        await page.waitForFunction(() => document.getElementById('filter-status').value === 'Completed');
+        await page.waitForFunction(() => document.getElementById('tasks-announcement').textContent === '1 task shown on page 1.');
+
+        await keyAction(page, '[data-nav=goals]');
+        await keyAction(page, '[data-panel=goals] [data-create=goal]');
+        await enter('#goal-name', 'Keyboard goal');
+        await enter('#goal-target', '4');
+        await keyAction(page, '#goal-save:enabled');
+        await heading(page, 'Keyboard goal').waitFor();
+        await keyAction(page, '[aria-label="Record progress for Keyboard goal"]');
+        await enter('#progress-value', '1');
+        await keyAction(page, '#progress-save:enabled');
+        await visible(page.locator('#progress-dialog'), 'Progress recorded.');
+        await page.locator('#progress-save:enabled').waitFor();
+        await page.keyboard.press('Escape');
+        await page.locator('#progress-dialog').waitFor({ state: 'hidden' });
+        assert.ok(await page.evaluate(() => document.activeElement.matches('[aria-label="Record progress for Keyboard goal"]')));
+        await keyAction(page, '[data-nav=progress]');
+        await visible(page.locator('#daily-results'), '1 / 4 · 25%');
+        assert.deepEqual(await page.evaluate(() => ({
+            reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+            animations: document.getAnimations().length,
+        })), { reduced: true, animations: 0 });
+        await keyAction(page, '#logout:enabled');
+        await page.waitForURL('**/login.html');
+    } finally {
+        await context.close();
+    }
+}
+
+async function responsiveJourney(browser) {
+    const { context, page } = await newAccount(browser);
+    const guest = await browser.newContext({ baseURL: base });
+    const publicPage = await guest.newPage();
+    async function checkLayout(tab, width, label) {
+        const size = await tab.evaluate(() => ({
+            document: document.documentElement.scrollWidth, viewport: innerWidth,
+            buttons: [...document.querySelectorAll('button:not(:disabled)')].filter(button => button.getClientRects().length)
+                .every(button => button.getBoundingClientRect().height >= 24 && button.getBoundingClientRect().width >= 24),
+        }));
+        assert.equal(size.viewport, width);
+        assert.ok(size.document <= width, label + ' overflow at ' + width + 'px');
+        assert.ok(size.buttons, label + ' has a button smaller than 24 CSS px');
+    }
+    async function checkDialog(opener, id, width, height) {
+        await button(page, opener).click();
+        const dialog = page.locator('#' + id);
+        const box = await dialog.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height,
+            id + ' does not fit at ' + width + ' × ' + height);
+        assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), id + ' has horizontal overflow.');
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden' });
+    }
+    try {
+        await createTask(page, 'Responsive ' + 'task'.repeat(35));
+        await navigate(page, 'Goals');
+        const goal = await createGoal(page, 'Responsive goal', 'Daily', 4);
+        await recordProgress(page, goal, 1);
+
+        for (const [width, height] of [[320, 900], [375, 900], [390, 900], [768, 900],
+            [1024, 900], [1440, 900], [844, 390]]) {
+            await publicPage.setViewportSize({ width, height });
+            await page.setViewportSize({ width, height });
+            for (const path of ['/login.html', '/register.html']) {
+                await publicPage.goto(path);
+                await publicPage.locator('.auth-submit:enabled').waitFor();
+                await checkLayout(publicPage, width, path);
+            }
+            for (const [path, selector] of [['dashboard', '#dashboard-stats .stat-card'],
+                ['tasks', '#task-rows tr'], ['goals', '#goals-results article'], ['progress', '#daily-results article']]) {
+                await page.goto('/index.php/' + path);
+                await page.locator(selector).first().waitFor();
+                await checkLayout(page, width, path);
+            }
+            if (width <= 850) {
+                await keyAction(page, '#menu-toggle');
+                assert.equal(await page.locator('#menu-toggle').getAttribute('aria-expanded'), 'true');
+                await tabTo(page, '[data-nav=tasks]');
+                await page.keyboard.press('Escape');
+                assert.equal(await page.locator('#menu-toggle').getAttribute('aria-expanded'), 'false');
+                assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-toggle');
+            }
+            await page.goto('/index.php/tasks');
+            await checkDialog('+ Create task', 'task-dialog', width, height);
+            await page.goto('/index.php/goals');
+            await checkDialog('+ Create goal', 'goal-dialog', width, height);
+            await checkDialog('Record progress for Responsive goal', 'progress-dialog', width, height);
+            console.log('PASS Responsive pages and three dialogs at ' + width + ' × ' + height);
+        }
+        await page.setViewportSize({ width: 768, height: 900 });
+        for (const [path, selector] of [['dashboard', '#dashboard-stats .stat-card'], ['goals', '#goals-results article'],
+            ['progress', '#daily-results article'], ['tasks', '#task-rows tr']]) {
+            await page.goto('/index.php/' + path);
+            await page.locator(selector).first().waitFor();
+            await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+            assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), '32px');
+            await checkLayout(page, 768, path + ' at 200% text size');
+        }
+        await checkDialog('+ Create task', 'task-dialog', 768, 900);
+        await keyAction(page, '#menu-toggle');
+        await keyAction(page, '[data-nav=goals]');
+        await checkDialog('+ Create goal', 'goal-dialog', 768, 900);
+        await checkDialog('Record progress for Responsive goal', 'progress-dialog', 768, 900);
+        await publicPage.setViewportSize({ width: 768, height: 900 });
+        for (const path of ['/login.html', '/register.html']) {
+            await publicPage.goto(path);
+            await publicPage.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+            await checkLayout(publicPage, 768, path + ' at 200% text size');
+        }
+        console.log('PASS 200% text resize at 768 CSS px');
+    } finally {
+        await guest.close();
+        await context.close();
+    }
+}
+
 async function main() {
     fixtureDatabase("if (!$pdo->query(\"SELECT to_regclass('public.users')\")->fetchColumn()) exit(1);");
     const port = await availablePort();
@@ -266,6 +462,8 @@ async function main() {
             ['B · Goal tracking', goalJourney],
             ['C · Error recovery', recoveryJourney],
             ['D · User isolation', isolationJourney],
+            ['E · Keyboard-only accessibility', keyboardJourney],
+            ['F · Responsive accessibility', responsiveJourney],
         ]) {
             try {
                 await run(browser);

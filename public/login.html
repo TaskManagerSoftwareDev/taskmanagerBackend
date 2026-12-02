@@ -15,13 +15,15 @@
     <p>Log in to manage your tasks and goals.</p>
     <p id="message" class="message" role="status" aria-atomic="true"></p>
     <form id="auth-form" method="post" aria-describedby="message">
+        <p class="hint form-help">Both fields are required.</p>
         <label for="email">Email</label>
         <input id="email" name="email" type="email" maxlength="100" autocomplete="username" required>
         <label for="password">Password</label>
         <div class="password-field">
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="password-error">
             <button id="password-toggle" type="button" class="secondary" aria-controls="password">Show password</button>
         </div>
+        <p id="password-error" class="field-error" role="alert"></p>
         <button type="submit" class="auth-submit" disabled>Log in</button>
     </form>
     <noscript><p>Enable JavaScript to use this form.</p></noscript>
