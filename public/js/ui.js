@@ -130,7 +130,8 @@ export function pagination(kind, load) {
             label.textContent = 'Page ' + page;
             controls.hidden = page === 1 && count === 0;
             previous.disabled = page === 1;
-            next.disabled = count < pageSize || result.lastPage === true;
+            const hasMore = result.has_more ?? (count === pageSize);
+            next.disabled = !hasMore || result.lastPage === true;
         }
     };
 }

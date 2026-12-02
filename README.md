@@ -109,7 +109,7 @@ The pages use native controls, system fonts, and CSS progress bars. PHP still au
 
 ## Known limitations
 
-- Collection responses contain the page number and limit, so filtered lists show **Previous**, **Next**, and the current page. When a page is exactly full, the interface checks the next page before it can tell whether more records exist.
+- Lists use offset pagination. If concurrent deletion leaves a page empty, the interface checks the preceding page.
 - Progress shows the current periods for the displayed page of goals. Older daily or weekly entries are available one period at a time in **View progress**. The API supplies no account-wide historical time series.
 - The interface uses the browser's calendar date for current views. The server determines which dates it will accept for recording progress using `APP_TIMEZONE`.
 - MAMP's own PHP configuration needs separate verification when using that setup.
@@ -257,7 +257,7 @@ The following API routes return JSON. Bodies on registration, login, task, goal,
 | GET | `/api/goals/{id}/progress` | Optional `date=YYYY-MM-DD`; defaults to today |
 | GET | `/api/dashboard` | Task and goal counts for the logged-in user, with `completed_goals` when `include=goal_counts` is supplied |
 
-Single-item responses use `{"task":{...}}`, `{"goal":{...}}`, or `{"progress":{...}}`. Lists use `{"tasks":[...],"page":1,"limit":20}` or the equivalent `goals` key. Category lists use `{"categories":[...]}`. Deletes and logout return a `message`. Dashboard counts are returned directly, as in your request.
+Single-item responses use `{"task":{...}}`, `{"goal":{...}}`, or `{"progress":{...}}`. Task and goal lists include their collection, `page`, `limit`, and `has_more`. Category lists use `{"categories":[...]}`. Deletes and logout return a `message`. Dashboard counts are returned directly.
 
 `PUT` replaces all editable fields: always send the required fields and any optional values you want to keep. Omitted task status defaults to `Incomplete`; omitted goal status defaults to `Active`. Omitted descriptions become empty text, and omitted category/end date becomes `null`.
 
@@ -276,7 +276,7 @@ Creation returns `201`; successful reads, edits, and deletions return `200`. Err
 | 413 | Body exceeds 64 KiB |
 | 415 | Body needs `Content-Type: application/json` |
 | 422 | Invalid fields, dates, values, or choices |
-| 500 | Unexpected error; technical details go to the server terminal/log |
+| 500 | Unexpected error; JSON includes a request ID for the server log |
 
 Emails are normalized to lowercase. Passwords must contain 8 to 72 bytes and no null characters. Task titles allow 255 characters, usernames 50, emails 100, goal names 100, and descriptions 20000. Unknown body fields are rejected, including client-supplied `user_id`.
 
@@ -373,6 +373,39 @@ Other useful concepts:
 
 Use HTTPS in a deployment and keep `.env` outside the web root. Taskiefy has no application-level login rate limiter. Production should enforce a rate limit at the hosting or proxy layer. PHP's session storage and retention settings govern normal session expiry.
 
+## Observability
+
+Every API request returns an `X-Request-ID` header and produces a JSON completion record in PHP's error log. A handled 500 response includes the same value in its `request_id` field. Requests lasting at least 500 ms are marked as slow. Logs use normalized paths such as `/api/tasks/{id}`, and omit raw URLs, query strings, bodies, account identities, credentials, session IDs, and CSRF tokens.
+
+On the PHP development server, records normally appear in the terminal. MAMP commonly uses `/Applications/MAMP/logs/php_error.log`. Check PHP's `error_log` setting if your installation uses another location. To capture a private local file, start the server with:
+
+```sh
+log_file=$(mktemp "${TMPDIR:-/tmp}/taskiefy-log.XXXXXX")
+printf '%s\n' "$log_file"
+php -d "error_log=$log_file" -S 127.0.0.1:8000 -t public public/router.php
+```
+
+To investigate an error, open the failed API request in the browser's Network panel and copy its `X-Request-ID`. In another terminal, search the PHP log for that value:
+
+```sh
+grep -F -- 'PASTE_REQUEST_ID_HERE' /path/to/php-error.log
+php scripts/summarize-logs.php /path/to/php-error.log
+```
+
+The summary reports totals, status counts, average server duration, database connection failures, and up to five of the longest requests in the file. Run `php tests/observability.php` to verify request correlation, privacy, and logging behavior. The test uses temporary files and does not require a running database.
+
+Keep log files outside the web root and Git. For a deployment, restrict file access and configure PHP or the host to rotate and expire logs. Review access-log formats separately so the web server does not record query strings or sensitive headers. See the [Phase 4 observability report](docs/phase4-observability-report.md) for examples and measured results.
+
+## Performance testing
+
+1. Start Taskiefy with a disposable test account. Use representative data such as 12 tasks and two active goals with progress.
+2. Open **Lighthouse** in Chrome DevTools. Use **Navigation** mode and select Performance, Accessibility, and Best Practices. Audit Login and Registration while signed out. Sign in before auditing Dashboard and My Tasks, and turn off **Clear storage** to keep the session cookie. Clear the HTTP cache separately before each cold run.
+3. Confirm that authenticated reports show the workspace URL and signed-in view. Match the device, throttling, and fixture data, run each workspace audit at least twice, and compare FCP, LCP, TBT, CLS, Speed Index, and the category scores.
+4. Use the **Network** panel with **Disable cache** unchecked to inspect repeat navigation. Unchanged CSS, JavaScript, and SVG files should revalidate. Check that `/api/me` and private data still use `Cache-Control: no-store`. Filter a task list to exactly ten results to verify that **Next** is disabled on the final page.
+5. To measure API server timings, capture the PHP log as described in [Observability](#observability) and run `php scripts/summarize-logs.php` against it.
+
+See the [Phase 5 performance report](docs/phase5-performance-report.md) and [sanitized measurements](docs/performance/phase5-measurements.json) for the recorded runs.
+
 ## Run the tests
 
 ### PHP unit and integration checks
@@ -417,7 +450,7 @@ If Google Chrome is already installed, you can skip the Chromium download and ru
 Run syntax checks with:
 
 ```sh
-find config models controllers public database tests -name '*.php' -exec php -l {} \;
+find config models controllers public database tests scripts -name '*.php' -exec php -l {} \;
 ```
 
 JavaScript is served as native browser modules. Node.js is optional for syntax checks.

@@ -297,7 +297,7 @@ body[data-page] { display: grid; place-items: center; padding: 20px; }
     .filters button { justify-self: start; }
 }
 @media (max-width: 850px) {
-    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     .sidebar { position: static; height: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
     .sidebar-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0; }
     .menu-toggle { display: block; }

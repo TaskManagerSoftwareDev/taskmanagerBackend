@@ -1,0 +1,1314 @@
+{
+  "environment": {
+    "operating_system": "macOS 15.6.1 arm64",
+    "browser": "Chrome 158.0.8127.107 (headless)",
+    "lighthouse": "13.6.0",
+    "php": "8.5.12",
+    "postgresql": "17.10",
+    "profiling": "Lighthouse mobile default and desktop preset; simulated throttling; cold HTTP cache; authenticated session preserved",
+    "units": {
+      "fcp": "ms",
+      "lcp": "ms",
+      "speedIndex": "ms",
+      "tbt": "ms",
+      "cls": "unitless",
+      "bytes": "CDP encoded transfer bytes"
+    }
+  },
+  "before": {
+    "mode": "before",
+    "lighthouse": [
+      {
+        "path": "/login.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.533,
+        "lcp": 242.533,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 584.546
+      },
+      {
+        "path": "/login.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 900.768,
+        "lcp": 900.768,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 900.768
+      },
+      {
+        "path": "/register.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 241.068,
+        "lcp": 241.068,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 241.068
+      },
+      {
+        "path": "/register.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 900.605,
+        "lcp": 900.605,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 900.605
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 241.288,
+        "lcp": 384.575,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 241.288
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "desktop",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 240.857,
+        "lcp": 382.715,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 240.857
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 83,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 901.281,
+        "lcp": 1582.561,
+        "tbt": 0,
+        "cls": 0.337,
+        "speedIndex": 901.281
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 83,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 901.997,
+        "lcp": 1508.994,
+        "tbt": 0,
+        "cls": 0.337,
+        "speedIndex": 901.997
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 240.727,
+        "lcp": 375.955,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 240.727
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "desktop",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 241.787,
+        "lcp": 241.787,
+        "tbt": 0,
+        "cls": 0.012,
+        "speedIndex": 241.787
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 84,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 901.529,
+        "lcp": 1432.058,
+        "tbt": 0,
+        "cls": 0.311,
+        "speedIndex": 901.529
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 84,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.325,
+        "lcp": 1507.65,
+        "tbt": 0,
+        "cls": 0.311,
+        "speedIndex": 902.325
+      }
+    ],
+    "network": {
+      "/index.php/dashboard": {
+        "cold": [
+          {
+            "path": "/styles.css",
+            "status": 200,
+            "cache": false,
+            "startMs": 6,
+            "durationMs": 1,
+            "bytes": 17385
+          },
+          {
+            "path": "/app.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 6,
+            "durationMs": 2,
+            "bytes": 5950
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "cache": false,
+            "startMs": 6,
+            "durationMs": 2,
+            "bytes": 678
+          },
+          {
+            "path": "/js/api.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 20,
+            "durationMs": 1,
+            "bytes": 5490
+          },
+          {
+            "path": "/js/goals.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 20,
+            "durationMs": 1,
+            "bytes": 10675
+          },
+          {
+            "path": "/js/overview.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 20,
+            "durationMs": 2,
+            "bytes": 7043
+          },
+          {
+            "path": "/js/tasks.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 20,
+            "durationMs": 3,
+            "bytes": 9021
+          },
+          {
+            "path": "/js/ui.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 20,
+            "durationMs": 3,
+            "bytes": 6017
+          },
+          {
+            "path": "/index.php/api/me",
+            "status": 200,
+            "cache": false,
+            "startMs": 25,
+            "durationMs": 5,
+            "bytes": 730
+          },
+          {
+            "path": "/index.php/api/dashboard",
+            "status": 200,
+            "cache": false,
+            "startMs": 32,
+            "durationMs": 8,
+            "bytes": 599
+          },
+          {
+            "path": "/index.php/api/tasks",
+            "status": 200,
+            "cache": false,
+            "startMs": 32,
+            "durationMs": 12,
+            "bytes": 1393
+          },
+          {
+            "path": "/index.php/api/goals",
+            "status": 200,
+            "cache": false,
+            "startMs": 33,
+            "durationMs": 16,
+            "bytes": 1007
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "cache": false,
+            "startMs": 58,
+            "durationMs": 1,
+            "bytes": 678
+          }
+        ],
+        "warm": [
+          {
+            "path": "/styles.css",
+            "status": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 1,
+            "bytes": 17385
+          },
+          {
+            "path": "/app.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 1,
+            "bytes": 5950
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 2,
+            "bytes": 678
+          },
+          {
+            "path": "/js/api.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 8,
+            "durationMs": 1,
+            "bytes": 5490
+          },
+          {
+            "path": "/js/goals.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 8,
+            "durationMs": 2,
+            "bytes": 10675
+          },
+          {
+            "path": "/js/overview.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 8,
+            "durationMs": 2,
+            "bytes": 7043
+          },
+          {
+            "path": "/js/tasks.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 8,
+            "durationMs": 2,
+            "bytes": 9021
+          },
+          {
+            "path": "/js/ui.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 8,
+            "durationMs": 2,
+            "bytes": 6017
+          },
+          {
+            "path": "/index.php/api/me",
+            "status": 200,
+            "cache": false,
+            "startMs": 12,
+            "durationMs": 5,
+            "bytes": 730
+          },
+          {
+            "path": "/index.php/api/dashboard",
+            "status": 200,
+            "cache": false,
+            "startMs": 18,
+            "durationMs": 6,
+            "bytes": 599
+          },
+          {
+            "path": "/index.php/api/tasks",
+            "status": 200,
+            "cache": false,
+            "startMs": 18,
+            "durationMs": 11,
+            "bytes": 1393
+          },
+          {
+            "path": "/index.php/api/goals",
+            "status": 200,
+            "cache": false,
+            "startMs": 18,
+            "durationMs": 16,
+            "bytes": 1007
+          }
+        ]
+      },
+      "/index.php/tasks": {
+        "cold": [
+          {
+            "path": "/styles.css",
+            "status": 200,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 1,
+            "bytes": 17385
+          },
+          {
+            "path": "/app.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 1,
+            "bytes": 5950
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 2,
+            "bytes": 678
+          },
+          {
+            "path": "/js/api.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 7,
+            "durationMs": 1,
+            "bytes": 5490
+          },
+          {
+            "path": "/js/goals.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 7,
+            "durationMs": 1,
+            "bytes": 10675
+          },
+          {
+            "path": "/js/overview.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 7,
+            "durationMs": 2,
+            "bytes": 7043
+          },
+          {
+            "path": "/js/tasks.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 7,
+            "durationMs": 2,
+            "bytes": 9021
+          },
+          {
+            "path": "/js/ui.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 7,
+            "durationMs": 2,
+            "bytes": 6017
+          },
+          {
+            "path": "/index.php/api/me",
+            "status": 200,
+            "cache": false,
+            "startMs": 10,
+            "durationMs": 5,
+            "bytes": 730
+          },
+          {
+            "path": "/index.php/api/categories",
+            "status": 200,
+            "cache": false,
+            "startMs": 16,
+            "durationMs": 5,
+            "bytes": 632
+          },
+          {
+            "path": "/index.php/api/tasks",
+            "status": 200,
+            "cache": false,
+            "startMs": 17,
+            "durationMs": 9,
+            "bytes": 2706
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "cache": false,
+            "startMs": 25,
+            "durationMs": 1,
+            "bytes": 678
+          }
+        ],
+        "warm": [
+          {
+            "path": "/styles.css",
+            "status": 200,
+            "cache": false,
+            "startMs": 9,
+            "durationMs": 1,
+            "bytes": 17385
+          },
+          {
+            "path": "/app.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 9,
+            "durationMs": 1,
+            "bytes": 5950
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "cache": false,
+            "startMs": 9,
+            "durationMs": 2,
+            "bytes": 678
+          },
+          {
+            "path": "/js/api.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 13,
+            "durationMs": 1,
+            "bytes": 5490
+          },
+          {
+            "path": "/js/goals.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 13,
+            "durationMs": 1,
+            "bytes": 10675
+          },
+          {
+            "path": "/js/overview.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 13,
+            "durationMs": 2,
+            "bytes": 7043
+          },
+          {
+            "path": "/js/tasks.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 13,
+            "durationMs": 2,
+            "bytes": 9021
+          },
+          {
+            "path": "/js/ui.js",
+            "status": 200,
+            "cache": false,
+            "startMs": 13,
+            "durationMs": 2,
+            "bytes": 6017
+          },
+          {
+            "path": "/index.php/api/me",
+            "status": 200,
+            "cache": false,
+            "startMs": 16,
+            "durationMs": 5,
+            "bytes": 730
+          },
+          {
+            "path": "/index.php/api/categories",
+            "status": 200,
+            "cache": false,
+            "startMs": 22,
+            "durationMs": 5,
+            "bytes": 632
+          },
+          {
+            "path": "/index.php/api/tasks",
+            "status": 200,
+            "cache": false,
+            "startMs": 22,
+            "durationMs": 9,
+            "bytes": 2706
+          }
+        ]
+      }
+    },
+    "exact_full_task_page": {
+      "enabled": true,
+      "requestPages": [
+        "2",
+        "1"
+      ]
+    },
+    "matched_server_sample": {
+      "requests": 98,
+      "mean_duration_ms": 8.85,
+      "get_route_timings": {
+        "/api/me": {
+          "count": 30,
+          "median_ms": 4.08
+        },
+        "/api/dashboard": {
+          "count": 10,
+          "median_ms": 3.46
+        },
+        "/api/tasks": {
+          "count": 20,
+          "median_ms": 2.83
+        },
+        "/api/goals": {
+          "count": 10,
+          "median_ms": 3.66
+        }
+      }
+    }
+  },
+  "after": {
+    "mode": "after",
+    "lighthouse": [
+      {
+        "path": "/login.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 241.477,
+        "lcp": 241.477,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 241.477,
+        "shiftElements": []
+      },
+      {
+        "path": "/login.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 900.62,
+        "lcp": 900.62,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 900.62,
+        "shiftElements": []
+      },
+      {
+        "path": "/register.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 240.572,
+        "lcp": 240.572,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 240.572,
+        "shiftElements": []
+      },
+      {
+        "path": "/register.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 901.076,
+        "lcp": 901.076,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 901.076,
+        "shiftElements": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.333,
+        "lcp": 346.665,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 242.333,
+        "shiftElements": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "desktop",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.738,
+        "lcp": 242.738,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 242.738,
+        "shiftElements": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.453,
+        "lcp": 1509.907,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.453,
+        "shiftElements": [
+          {
+            "score": 2.641102966310259e-05
+          },
+          {
+            "selector": "section > div.dashboard-layout > div.dashboard-main > section",
+            "score": 2.641102966310259e-05
+          }
+        ]
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.589,
+        "lcp": 1510.178,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.589,
+        "shiftElements": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.582,
+        "lcp": 340.163,
+        "tbt": 0,
+        "cls": 0.012,
+        "speedIndex": 242.582,
+        "shiftElements": [
+          {
+            "score": 0.01176630184163675
+          },
+          {
+            "selector": "main#content > section > div.panel > div#tasks-results",
+            "score": 0.01176630184163675
+          }
+        ]
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "desktop",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.22,
+        "lcp": 325.439,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 242.22,
+        "shiftElements": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.76,
+        "lcp": 1508.519,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.76,
+        "shiftElements": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.545,
+        "lcp": 1509.09,
+        "tbt": 0,
+        "cls": 0.011,
+        "speedIndex": 902.545,
+        "shiftElements": [
+          {
+            "score": 0.01100142970202188
+          },
+          {
+            "selector": "main#content > section > div.panel > div#tasks-results",
+            "score": 0.01100142970202188
+          }
+        ]
+      }
+    ],
+    "network": {
+      "/index.php/dashboard": {
+        "cold": [
+          {
+            "path": "/styles.css",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 1,
+            "bytes": 17497
+          },
+          {
+            "path": "/js/api.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 1,
+            "bytes": 5572
+          },
+          {
+            "path": "/js/goals.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 2,
+            "bytes": 10757
+          },
+          {
+            "path": "/js/overview.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 2,
+            "bytes": 7125
+          },
+          {
+            "path": "/js/tasks.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 2,
+            "bytes": 9103
+          },
+          {
+            "path": "/js/ui.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 3,
+            "bytes": 6160
+          },
+          {
+            "path": "/app.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 3,
+            "bytes": 6032
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 3,
+            "bytes": 760
+          },
+          {
+            "path": "/index.php/api/me",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 18,
+            "durationMs": 4,
+            "bytes": 730
+          },
+          {
+            "path": "/index.php/api/dashboard",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 24,
+            "durationMs": 6,
+            "bytes": 599
+          },
+          {
+            "path": "/index.php/api/tasks",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 24,
+            "durationMs": 10,
+            "bytes": 1410
+          },
+          {
+            "path": "/index.php/api/goals",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 25,
+            "durationMs": 14,
+            "bytes": 1024
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 25,
+            "durationMs": 14,
+            "bytes": 443
+          }
+        ],
+        "warm": [
+          {
+            "path": "/styles.css",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 3,
+            "durationMs": 1,
+            "bytes": 438
+          },
+          {
+            "path": "/js/api.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 1,
+            "bytes": 445
+          },
+          {
+            "path": "/js/goals.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 2,
+            "bytes": 445
+          },
+          {
+            "path": "/js/overview.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 2,
+            "bytes": 445
+          },
+          {
+            "path": "/js/tasks.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 2,
+            "bytes": 445
+          },
+          {
+            "path": "/js/ui.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 3,
+            "bytes": 445
+          },
+          {
+            "path": "/app.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 3,
+            "bytes": 445
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 4,
+            "durationMs": 3,
+            "bytes": 443
+          },
+          {
+            "path": "/index.php/api/me",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 7,
+            "durationMs": 4,
+            "bytes": 730
+          },
+          {
+            "path": "/index.php/api/dashboard",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 13,
+            "durationMs": 12,
+            "bytes": 599
+          },
+          {
+            "path": "/index.php/api/tasks",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 13,
+            "durationMs": 15,
+            "bytes": 1410
+          },
+          {
+            "path": "/index.php/api/goals",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 13,
+            "durationMs": 18,
+            "bytes": 1024
+          }
+        ]
+      },
+      "/index.php/tasks": {
+        "cold": [
+          {
+            "path": "/styles.css",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 2,
+            "bytes": 17497
+          },
+          {
+            "path": "/js/api.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 2,
+            "bytes": 5572
+          },
+          {
+            "path": "/js/goals.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 3,
+            "bytes": 10757
+          },
+          {
+            "path": "/js/overview.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 3,
+            "bytes": 7125
+          },
+          {
+            "path": "/js/tasks.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 3,
+            "bytes": 9103
+          },
+          {
+            "path": "/js/ui.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 4,
+            "bytes": 6160
+          },
+          {
+            "path": "/app.js",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 4,
+            "bytes": 6032
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 5,
+            "durationMs": 4,
+            "bytes": 760
+          },
+          {
+            "path": "/index.php/api/me",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 11,
+            "durationMs": 5,
+            "bytes": 730
+          },
+          {
+            "path": "/index.php/api/categories",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 17,
+            "durationMs": 5,
+            "bytes": 632
+          },
+          {
+            "path": "/index.php/api/tasks",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 17,
+            "durationMs": 9,
+            "bytes": 2722
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 26,
+            "durationMs": 2,
+            "bytes": 443
+          }
+        ],
+        "warm": [
+          {
+            "path": "/styles.css",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 6,
+            "durationMs": 2,
+            "bytes": 438
+          },
+          {
+            "path": "/js/api.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 6,
+            "durationMs": 2,
+            "bytes": 445
+          },
+          {
+            "path": "/js/goals.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 6,
+            "durationMs": 2,
+            "bytes": 445
+          },
+          {
+            "path": "/js/overview.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 6,
+            "durationMs": 2,
+            "bytes": 445
+          },
+          {
+            "path": "/js/tasks.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 6,
+            "durationMs": 3,
+            "bytes": 445
+          },
+          {
+            "path": "/js/ui.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 6,
+            "durationMs": 3,
+            "bytes": 445
+          },
+          {
+            "path": "/app.js",
+            "status": 304,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 7,
+            "durationMs": 3,
+            "bytes": 445
+          },
+          {
+            "path": "/favicon.svg",
+            "status": 200,
+            "wireStatus": 304,
+            "cache": false,
+            "startMs": 7,
+            "durationMs": 4,
+            "bytes": 443
+          },
+          {
+            "path": "/index.php/api/me",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 11,
+            "durationMs": 5,
+            "bytes": 730
+          },
+          {
+            "path": "/index.php/api/categories",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 17,
+            "durationMs": 5,
+            "bytes": 632
+          },
+          {
+            "path": "/index.php/api/tasks",
+            "status": 200,
+            "wireStatus": 200,
+            "cache": false,
+            "startMs": 17,
+            "durationMs": 11,
+            "bytes": 2722
+          }
+        ]
+      }
+    },
+    "exact_full_task_page": {
+      "enabled": false,
+      "requestPages": []
+    },
+    "matched_server_sample": {
+      "requests": 98,
+      "mean_duration_ms": 7.63,
+      "get_route_timings": {
+        "/api/me": {
+          "count": 30,
+          "median_ms": 3.45
+        },
+        "/api/dashboard": {
+          "count": 10,
+          "median_ms": 3.79
+        },
+        "/api/tasks": {
+          "count": 20,
+          "median_ms": 3.09
+        },
+        "/api/goals": {
+          "count": 10,
+          "median_ms": 3.4
+        }
+      }
+    }
+  },
+  "database_plan_probe": {
+    "fixture": {
+      "accounts": 20,
+      "tasks": 12000,
+      "goals": 200,
+      "progress_entries": 4000
+    },
+    "postgresql_execution_ms": {
+      "task_limit_10": 0.026,
+      "task_limit_11": 0.018,
+      "filtered_tasks_limit_11": 0.133,
+      "active_goal_page": 0.016,
+      "batched_goal_progress": 0.052
+    }
+  }
+}

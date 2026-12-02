@@ -5,6 +5,7 @@ putenv('DB_NAME=task_manager_test');
 putenv('SESSION_SECURE=0');
 require dirname(__DIR__) . '/config/database.php';
 require dirname(__DIR__) . '/config/helpers.php';
+require dirname(__DIR__) . '/config/RequestLog.php';
 
 $pdo = null;
 $server = null;
@@ -63,6 +64,21 @@ function publicRequest(string $path, int $expected, string $expectedText, string
         check(stripos($headers, $requiredHeader) !== false, 'Expected response header on ' . $path);
     }
     unset($curl);
+}
+
+function assetCacheResponse(string $path, array $headers = []): array
+{
+    global $baseUrl;
+    $curl = curl_init($baseUrl . $path);
+    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true,
+        CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => 10]);
+    $response = curl_exec($curl);
+    if ($response === false) {
+        throw new RuntimeException('Cache verification request failed.');
+    }
+    $headerSize = curl_getinfo($curl, CURLINFO_HEADER_SIZE);
+    return [curl_getinfo($curl, CURLINFO_RESPONSE_CODE), substr($response, 0, $headerSize),
+        substr($response, $headerSize)];
 }
 
 function sessionCookie(array $client): array
@@ -159,7 +175,7 @@ try {
     $address = stream_socket_get_name($socket, false);
     fclose($socket);
     $baseUrl = 'http://' . $address;
-    $server = proc_open([PHP_BINARY, '-S', $address, '-t', 'public', 'public/router.php'],
+    $server = proc_open([PHP_BINARY, '-d', "error_log=$logFile", '-S', $address, '-t', 'public', 'public/router.php'],
         [0 => ['pipe', 'r'], 1 => ['file', $logFile, 'a'], 2 => ['file', $logFile, 'a']],
         $pipes, dirname(__DIR__));
     if (!is_resource($server)) {
@@ -199,6 +215,17 @@ try {
         publicRequest('/index.php' . $path, 200, 'data-view="' . $view . '"', 'text/html');
     }
     publicRequest('/styles.css', 200, '.table-scroll', 'text/css');
+    [$assetStatus, $assetHeaders, $assetBody] = assetCacheResponse('/styles.css');
+    check($assetStatus === 200 && stripos($assetHeaders, 'Cache-Control: public, no-cache') !== false &&
+        preg_match('/^ETag: ("[a-f0-9]{64}")\r?$/mi', $assetHeaders, $assetTag) === 1,
+        'Public CSS supplies an ETag and requires revalidation.');
+    [$sameStatus, , $sameBody] = assetCacheResponse('/styles.css', ['If-None-Match: W/' . $assetTag[1]]);
+    check($sameStatus === 304 && $sameBody === '', 'A matching weak validator returns no asset body.');
+    [$otherStatus, , $otherBody] = assetCacheResponse('/styles.css', ['If-None-Match: "previous-version"']);
+    check($otherStatus === 200 && $otherBody === $assetBody, 'A stale validator receives the asset body again.');
+    [, $privateHeaders] = assetCacheResponse('/api/me', ['If-None-Match: ' . $assetTag[1]]);
+    check(stripos($privateHeaders, 'Cache-Control: no-store') !== false &&
+        stripos($privateHeaders, 'ETag:') === false, 'API responses retain no-store and never use asset validators.');
     publicRequest('/favicon.svg', 200, '<svg', 'image/svg+xml');
     publicRequest('/api/me', 200, '"user":null', 'application/json', 'SameSite=Lax');
     publicRequest('/app.js', 200, 'textContent', 'text/javascript');
@@ -274,7 +301,13 @@ try {
     check(count(request($alice, 'GET', '/api/tasks?search=project')['tasks']) === 1, 'Search is case insensitive.');
     check(count(request($alice, 'GET', '/api/tasks?category_id=' . $school . '&status=Incomplete&search=CSC')['tasks']) === 1, 'Filters can be combined.');
     check(count(request($alice, 'GET', '/api/tasks?status=Completed')['tasks']) === 1, 'Status filtering works.');
-    check(count(request($alice, 'GET', '/api/tasks?limit=1&page=2')['tasks']) === 1, 'Pagination returns the requested page.');
+    $pageTwo = request($alice, 'GET', '/api/tasks?limit=1&page=2');
+    check(count($pageTwo['tasks']) === 1, 'Pagination returns the requested page.');
+    check($pageTwo['tasks'][0]['task_id'] === $otherTask['task_id'] && $pageTwo['has_more'] === true,
+        'Look-ahead preserves page offsets and signals that another task page exists.');
+    $exactTaskPage = request($alice, 'GET', '/api/tasks?limit=3');
+    check(count($exactTaskPage['tasks']) === 3 && $exactTaskPage['has_more'] === false,
+        'An exactly full final task page reports no next page.');
     check(count(request($alice, 'GET', '/api/tasks?search=%25')['tasks']) === 0, 'A percent sign is searched literally.');
     check(count(request($alice, 'GET', '/api/tasks?search=' . urlencode("' OR 1=1 --"))['tasks']) === 0, 'SQL-looking text stays data.');
     request($alice, 'GET', '/api/tasks?page=0', null, 422);
@@ -331,6 +364,10 @@ try {
     check($yearBoundary['period_start'] === '2025-12-29' && $yearBoundary['period_end'] === '2026-01-04'
         && $yearBoundary['total_progress'] === 0, 'An empty weekly report uses the correct boundaries across years.');
     $summaries = request($alice, 'GET', '/api/goals?progress_date=2026-09-29')['goals'];
+    $goalPage = request($alice, 'GET', '/api/goals?limit=1&progress_date=2026-09-29');
+    check(count($goalPage['goals']) === 1 && $goalPage['has_more'] === true &&
+        $goalPage['goals'][0]['progress']['percentage'] === $weekly['percentage'],
+        'Goal look-ahead preserves the page size and batches summaries for returned goals.');
     check($summaries[0]['progress']['percentage'] === $weekly['percentage'] &&
         $summaries[1]['progress']['percentage'] === $daily['percentage'],
         'The paginated goal summaries match the daily and weekly reports.');
@@ -396,6 +433,20 @@ try {
     check(sessionCookie($alice) === [], 'Logout expires the session cookie.');
     request($alice, 'GET', '/api/dashboard', null, 401);
     check(request($alice, 'GET', '/api/me')['user'] === null, 'Logout clears authentication.');
+
+    $outcomes = [];
+    foreach (file($logFile, FILE_IGNORE_NEW_LINES) as $line) {
+        $entry = RequestLog::parseLine($line);
+        if (($entry['event'] ?? null) === 'request.completed') {
+            $outcomes[$entry['operation']][$entry['outcome']] = true;
+        }
+    }
+    check(isset($outcomes['auth.login']['succeeded'], $outcomes['auth.login']['authentication_failed']),
+        'Login outcomes are distinguishable in the structured log.');
+    check(isset($outcomes['task.create']['succeeded'], $outcomes['task.create']['forbidden']),
+        'Task creation and denied CSRF requests are logged without a separate operation record.');
+    check(isset($outcomes['goal.record_progress']['succeeded'], $outcomes['goal.delete']['not_found']),
+        'Goal operations record both success and generic not-found outcomes.');
     echo "PASS: $checks checks using real HTTP requests and task_manager_test.\n";
 } catch (Throwable $exception) {
     fwrite(STDERR, 'FAIL: ' . $exception->getMessage() . "\n");

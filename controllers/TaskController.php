@@ -32,7 +32,7 @@ class TaskController
             $filters['status'] = choiceField($_GET['status'], 'status', ['Incomplete', 'Completed']);
         }
         [$page, $limit] = pagination();
-        return ['tasks' => $this->tasks->getTasks($userId, $filters, $page, $limit), 'page' => $page, 'limit' => $limit];
+        return pageResult('tasks', $this->tasks->getTasks($userId, $filters, $page, $limit), $page, $limit);
     }
 
     // Return the same 404 for an absent task and someone else's task to protect private IDs.

@@ -114,6 +114,16 @@ function pagination(): array
         positiveInteger($_GET['limit'] ?? 20, 'limit', 100)];
 }
 
+// The query fetches one extra record, which never belongs in the response.
+function pageResult(string $key, array $records, int $page, int $limit): array
+{
+    $hasMore = count($records) > $limit;
+    if ($hasMore) {
+        array_pop($records);
+    }
+    return [$key => $records, 'page' => $page, 'limit' => $limit, 'has_more' => $hasMore];
+}
+
 // A server-side session remembers who logged in; never trust a user_id sent by a client.
 function authenticatedUserId(): int
 {
@@ -133,11 +143,4 @@ function secureSessionCookie(): bool
 function newCsrfToken(): string
 {
     return bin2hex(random_bytes(32));
-}
-
-function logServerFailure(Throwable $exception): void
-{
-    // Exception messages and traces can include connection details or request arguments.
-    error_log(sprintf('Taskiefy server error [%s %s] in %s:%d',
-        get_class($exception), $exception->getCode(), basename($exception->getFile()), $exception->getLine()));
 }

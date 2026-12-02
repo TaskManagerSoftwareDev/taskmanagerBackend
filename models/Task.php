@@ -40,7 +40,7 @@ class Task
         foreach ($parameters as $name => $value) {
             $statement->bindValue($name, $value);
         }
-        $statement->bindValue('limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue('limit', $limit + 1, PDO::PARAM_INT); // Look ahead without changing the page offset.
         $statement->bindValue('offset', ($page - 1) * $limit, PDO::PARAM_INT);
         $statement->execute();
         return $statement->fetchAll();

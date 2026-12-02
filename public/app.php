@@ -14,6 +14,11 @@ if (!isset($pageView, $appBase)) {
     <title>Taskiefy</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
+    <link rel="modulepreload" href="js/api.js">
+    <link rel="modulepreload" href="js/goals.js">
+    <link rel="modulepreload" href="js/overview.js">
+    <link rel="modulepreload" href="js/tasks.js">
+    <link rel="modulepreload" href="js/ui.js">
     <script type="module" src="app.js"></script>
 </head>
 <body data-view="<?= htmlspecialchars($pageView, ENT_QUOTES, 'UTF-8') ?>">

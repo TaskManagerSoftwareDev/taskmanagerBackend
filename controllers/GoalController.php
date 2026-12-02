@@ -27,12 +27,12 @@ class GoalController
         $status = isset($_GET['status'])
             ? choiceField($_GET['status'], 'status', ['Active', 'Completed', 'Inactive']) : null;
         $date = isset($_GET['progress_date']) ? dateField($_GET['progress_date'], 'progress_date') : null;
-        $goals = $this->goals->getGoals($userId, $page, $limit, $status);
-        if ($date !== null && $goals !== []) {
+        $result = pageResult('goals', $this->goals->getGoals($userId, $page, $limit, $status), $page, $limit);
+        if ($date !== null && $result['goals'] !== []) {
             [$start, $end] = $this->period($date, 'Weekly');
-            $goals = $this->progress->summarizePage($goals, $userId, $date, $start, $end);
+            $result['goals'] = $this->progress->summarizePage($result['goals'], $userId, $date, $start, $end);
         }
-        return ['goals' => $goals, 'page' => $page, 'limit' => $limit];
+        return $result;
     }
 
     // Check ownership whenever a goal is requested.

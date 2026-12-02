@@ -1,4 +1,5 @@
 <?php
+$requestStartedAt = hrtime(true);
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 ini_set('zend.exception_ignore_args', '1');
@@ -56,9 +57,29 @@ foreach (['api', 'auth', 'ui', 'tasks', 'goals', 'overview'] as $module) {
 }
 if (isset($publicFiles[$path]) && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
     header('Content-Type: ' . $publicFiles[$path] . '; charset=utf-8');
-    header('Cache-Control: no-store');
+    $file = __DIR__ . $path;
+    if ($publicFiles[$path] === 'text/html') {
+        header('Cache-Control: no-store');
+    } else {
+        // Static files are public. Check their contents before reusing a browser copy.
+        $hash = hash_file('sha256', $file);
+        if ($hash !== false) {
+            $etag = '"' . $hash . '"';
+            header('Cache-Control: public, no-cache');
+            header('ETag: ' . $etag);
+            foreach (explode(',', $_SERVER['HTTP_IF_NONE_MATCH'] ?? '') as $tag) {
+                $tag = trim($tag);
+                if ($tag === '*' || $tag === $etag || $tag === 'W/' . $etag) {
+                    http_response_code(304);
+                    exit;
+                }
+            }
+        } else {
+            header('Cache-Control: no-store');
+        }
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') {
-        readfile(__DIR__ . $path);
+        readfile($file);
     }
     exit;
 }
@@ -66,8 +87,43 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 require dirname(__DIR__) . '/config/helpers.php';
+if ($path !== '/api' && !str_starts_with($path, '/api/')) {
+    respond(['error' => 'Route not found.'], 404);
+}
+require dirname(__DIR__) . '/config/RequestLog.php';
+$method = $_SERVER['REQUEST_METHOD'];
+$requestLog = new RequestLog($method, $requestStartedAt);
+header('X-Request-ID: ' . $requestLog->id);
+register_shutdown_function([$requestLog, 'complete']);
+
 $pdo = null;
+$failureEvent = 'request.unexpected_error';
 try {
+    // The table lists supported methods. Routes with numeric IDs are matched just below it.
+    $routes = ['/api/register' => ['POST'], '/api/login' => ['POST'], '/api/logout' => ['POST'],
+        '/api/me' => ['GET'], '/api/categories' => ['GET'], '/api/tasks' => ['GET', 'POST'],
+        '/api/goals' => ['GET', 'POST'], '/api/dashboard' => ['GET']];
+    $id = null;
+    $route = $path;
+    if (preg_match('#^/api/(tasks|goals)/([1-9][0-9]*)(/(status|progress))?$#D', $path, $matches)) {
+        $route = '/api/' . $matches[1] . '/{id}' . ($matches[3] ?? '');
+        $routes['/api/tasks/{id}'] = ['GET', 'PUT', 'DELETE'];
+        $routes['/api/tasks/{id}/status'] = ['PATCH'];
+        $routes['/api/goals/{id}'] = ['GET', 'PUT', 'DELETE'];
+        $routes['/api/goals/{id}/progress'] = ['GET', 'POST'];
+    }
+    if (!isset($routes[$route])) {
+        requestError('Route not found.', 404);
+    }
+    $requestLog->setRoute($route);
+    if (isset($matches[2])) {
+        $id = positiveInteger($matches[2], 'id');
+    }
+    if (!in_array($method, $routes[$route], true)) {
+        header('Allow: ' . implode(', ', $routes[$route]));
+        requestError('Method not allowed.', 405);
+    }
+
     require dirname(__DIR__) . '/config/database.php';
     foreach (['User', 'Task', 'Category', 'Goal', 'GoalProgress'] as $model) {
         require dirname(__DIR__) . "/models/$model.php";
@@ -75,7 +131,6 @@ try {
     foreach (['AuthController', 'TaskController', 'GoalController'] as $controller) {
         require dirname(__DIR__) . "/controllers/$controller.php";
     }
-
     // HttpOnly keeps JavaScript from reading the cookie. Strict mode rejects invented session IDs.
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
@@ -86,31 +141,7 @@ try {
         throw new RuntimeException('Session storage failed.');
     }
     if (!isset($_SESSION['csrf_token'])) {
-        // random_bytes creates an unpredictable value; bin2hex makes it safe to send as text.
         $_SESSION['csrf_token'] = newCsrfToken();
-    }
-
-    $method = $_SERVER['REQUEST_METHOD'];
-    // The table lists supported methods. Routes with numeric IDs are matched just below it.
-    $routes = ['/api/register' => ['POST'], '/api/login' => ['POST'], '/api/logout' => ['POST'],
-        '/api/me' => ['GET'], '/api/categories' => ['GET'], '/api/tasks' => ['GET', 'POST'],
-        '/api/goals' => ['GET', 'POST'], '/api/dashboard' => ['GET']];
-    $id = null;
-    $route = $path;
-    if (preg_match('#^/api/(tasks|goals)/([1-9][0-9]*)(/(status|progress))?$#D', $path, $matches)) {
-        $id = positiveInteger($matches[2], 'id');
-        $route = '/api/' . $matches[1] . '/{id}' . ($matches[3] ?? '');
-        $routes['/api/tasks/{id}'] = ['GET', 'PUT', 'DELETE'];
-        $routes['/api/tasks/{id}/status'] = ['PATCH'];
-        $routes['/api/goals/{id}'] = ['GET', 'PUT', 'DELETE'];
-        $routes['/api/goals/{id}/progress'] = ['GET', 'POST'];
-    }
-    if (!isset($routes[$route])) {
-        requestError('Route not found.', 404);
-    }
-    if (!in_array($method, $routes[$route], true)) {
-        header('Allow: ' . implode(', ', $routes[$route]));
-        requestError('Method not allowed.', 405);
     }
 
     // /me is public so a new client can obtain a token before login or registration.
@@ -133,7 +164,14 @@ try {
         respond(['user' => null, 'csrf_token' => $_SESSION['csrf_token']]);
     }
 
-    $pdo = connectDatabase();
+    $failureEvent = 'database.connection_failed';
+    $connectionStartedAt = hrtime(true);
+    try {
+        $pdo = connectDatabase();
+    } finally {
+        $requestLog->databaseConnectionFinished($connectionStartedAt);
+    }
+    $failureEvent = 'request.unexpected_error';
     $authController = new AuthController(new User($pdo));
     if (!$publicRoute && $authController->sessionUser() === null) {
         requestError('Login is required.', 401);
@@ -200,12 +238,12 @@ try {
             $pdo->rollBack();
         }
     } catch (Throwable $rollbackError) {
-        logServerFailure($rollbackError);
+        $failureEvent = 'database.rollback_failed';
         $exception = $rollbackError;
     }
     if ($exception instanceof RequestError) {
         respond(['error' => $exception->getMessage()], $exception->getCode());
     }
-    logServerFailure($exception);
-    respond(['error' => 'The server could not complete this request.'], 500);
+    $requestLog->failure($failureEvent, $exception);
+    respond(['error' => 'The server could not complete this request.', 'request_id' => $requestLog->id], 500);
 }
