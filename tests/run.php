@@ -23,6 +23,22 @@ function check(bool $condition, string $message): void
     $checks++;
 }
 
+// Check PostgreSQL's own safeguard and restore the surrounding fixture transaction.
+function checkConstraint(PDO $pdo, string $sql, string $expectedState, string $message): void
+{
+    $state = null;
+    $pdo->exec('SAVEPOINT constraint_check');
+    try {
+        $pdo->exec($sql);
+    } catch (PDOException $error) {
+        $state = $error->getCode();
+    } finally {
+        $pdo->exec('ROLLBACK TO SAVEPOINT constraint_check');
+        $pdo->exec('RELEASE SAVEPOINT constraint_check');
+    }
+    check($state === $expectedState, $message);
+}
+
 // Give each simulated browser its own cookie jar and CSRF token.
 function newClient(): array
 {
@@ -125,6 +141,14 @@ try {
     $pdo->exec($sampleSql);
     check((int) $pdo->query('SELECT COUNT(*) FROM tasks')->fetchColumn() === 5, 'Repeating SQL samples does not duplicate tasks.');
     check($pdo->query("SELECT description FROM tasks WHERE title = 'Finish CSC 350 Project'")->fetchColumn() === 'Keep my edits', 'Repeating SQL samples preserves edits.');
+    checkConstraint($pdo, 'INSERT INTO users (username, email, password_hash)
+        SELECT username, email, password_hash FROM users LIMIT 1', '23505',
+        'PostgreSQL rejects a duplicate email independently of the controller.');
+    checkConstraint($pdo, "INSERT INTO tasks (user_id, title)
+        VALUES (-1, 'Isolated fixture')", '23503',
+        'PostgreSQL rejects a task with a missing owner.');
+    checkConstraint($pdo, "UPDATE tasks SET status = 'Unknown' WHERE task_id = (SELECT MIN(task_id) FROM tasks)",
+        '23514', 'PostgreSQL rejects a task status outside the allowed set.');
     $pdo->rollBack();
 
     // Ask the OS for an available local port, then start PHP using that port.
@@ -283,9 +307,17 @@ try {
     request($alice, 'POST', "/api/goals/$goalId/progress", ['progress_value' => 1, 'completion_date' => '2026-08-31'], 422);
     request($alice, 'POST', "/api/goals/$goalId/progress", ['progress_value' => 1, 'completion_date' => '2099-01-01'], 422);
     request($alice, 'PUT', "/api/goals/$goalId", array_replace($goalData, ['start_date' => '2026-09-29']), 422);
+    check(request($alice, 'GET', "/api/goals/$goalId")['goal']['start_date'] === $goalData['start_date'],
+        'A rejected date edit leaves the original goal start date intact.');
+    check(request($alice, 'GET', "/api/goals/$goalId/progress?date=2026-09-28")['total_progress'] === 3,
+        'A rejected date edit and rejected progress writes leave the saved progress intact.');
     request($alice, 'PUT', "/api/goals/$goalId", array_replace($goalData, ['status' => 'Inactive']));
     request($alice, 'POST', "/api/goals/$goalId/progress", ['progress_value' => 1, 'completion_date' => '2026-09-29'], 422);
     request($alice, 'PUT', "/api/goals/$goalId", $goalData);
+    request($alice, 'POST', "/api/goals/$goalId/progress", ['progress_value' => 4, 'completion_date' => '2026-09-27'], 201);
+    $overTarget = request($alice, 'GET', "/api/goals/$goalId/progress?date=2026-09-27");
+    check($overTarget['percentage'] === 133.33 && $overTarget['total_progress'] === 4,
+        'Tracking more than the target retains the total and reports a percentage above 100.');
 
     $weeklyData = array_replace($goalData, ['goal_name' => 'Workout', 'target_value' => 5, 'frequency' => 'Weekly']);
     $weeklyId = request($alice, 'POST', '/api/goals', $weeklyData, 201)['goal']['goal_id'];
@@ -295,6 +327,9 @@ try {
     $weekly = request($alice, 'GET', "/api/goals/$weeklyId/progress?date=2026-10-04");
     check($weekly['percentage'] == 80 && $weekly['total_progress'] == 4, 'Weekly calculation excludes the next week: 4/5 = 80%.');
     check($weekly['period_start'] === '2026-09-28' && $weekly['period_end'] === '2026-10-04', 'Weeks run Monday through Sunday.');
+    $yearBoundary = request($alice, 'GET', "/api/goals/$weeklyId/progress?date=2025-12-31");
+    check($yearBoundary['period_start'] === '2025-12-29' && $yearBoundary['period_end'] === '2026-01-04'
+        && $yearBoundary['total_progress'] === 0, 'An empty weekly report uses the correct boundaries across years.');
     $summaries = request($alice, 'GET', '/api/goals?progress_date=2026-09-29')['goals'];
     check($summaries[0]['progress']['percentage'] === $weekly['percentage'] &&
         $summaries[1]['progress']['percentage'] === $daily['percentage'],

@@ -375,7 +375,15 @@ Use HTTPS in a deployment and keep `.env` outside the web root. Taskiefy has no 
 
 ## Run the tests
 
-Create the separate test database once (already done in this workspace):
+### PHP unit and integration checks
+
+Run the unit checks with PHP and `mbstring`. They need no database or web server.
+
+```sh
+php tests/unit.php
+```
+
+For integration checks, create the separate PostgreSQL test database once if it does not already exist:
 
 ```sh
 createdb task_manager_test
@@ -389,7 +397,22 @@ php tests/run.php
 
 The script uses `.env` credentials, forces the database name to `task_manager_test`, starts its own temporary local PHP server on a free port, and initializes the test schema if absent. It does not use your development server. Each simulated browser has separate cookies. Each run registers unique accounts and deletes only those accounts and their dependent records in cleanup. It does not truncate tables or drop a database.
 
-The suite covers registration, password hashes, duplicate emails, login/logout, task CRUD and completion, search and combined filters, pagination, goal CRUD, daily/weekly sums, date and numeric validation, inactive goals, CSRF rejection, JSON errors, invalid routes/methods, private file URLs, dashboard counts, cascading deletion, and cross-user reads and writes. It also checks HTML and asset responses, explicit `index.php/api/...` session handling, and the SQL sample script in an isolated schema that is rolled back after the checks.
+The suite covers registration, password hashes, duplicate emails, login/logout, task CRUD and completion, search and combined filters, pagination, goal CRUD, daily/weekly sums, date and numeric validation, inactive goals, CSRF rejection, JSON errors, invalid routes/methods, private file URLs, dashboard counts, cascading deletion, and cross-user reads and writes. It also checks HTML and asset responses, explicit `index.php/api/...` session handling, and PostgreSQL constraints directly in an isolated schema that rolls back after the checks.
+
+### Browser journeys
+
+Run the PHP integration suite first to prepare `task_manager_test`. The optional browser runner uses Node.js 22 or newer and Playwright. Install the test tool in a temporary directory:
+
+```sh
+qa_tools=$(mktemp -d)
+npm install --prefix "$qa_tools" playwright
+"$qa_tools/node_modules/.bin/playwright" install chromium
+NODE_PATH="$qa_tools/node_modules" node tests/browser.cjs
+```
+
+If Google Chrome is already installed, you can skip the Chromium download and run `TASKIEFY_BROWSER_CHANNEL=chrome NODE_PATH="$qa_tools/node_modules" node tests/browser.cjs` instead. The runner starts its own local PHP server against `task_manager_test`. It uses separate browser sessions and removes its generated accounts and dependent records after the run. It covers new-user onboarding, daily and weekly goal tracking, recovery after a rejected form submission, and two-account isolation.
+
+### Syntax and manual checks
 
 Run syntax checks with:
 
@@ -403,9 +426,10 @@ JavaScript is served as native browser modules. Node.js is optional for syntax c
 for file in public/app.js public/js/*.js; do
     node --input-type=module --check < "$file" || exit 1
 done
+node --check tests/browser.cjs
 ```
 
-The backend suite exercises real HTTP requests. Use the manual verification steps above to repeat the browser checks independently.
+See the [Phase 3 QA report](docs/phase3-qa-report.md) for results and the coverage matrix. The [manual verification steps](#manual-verification) include responsive layout, keyboard navigation, and network recovery.
 
 If a test fails, the script prints the error and the temporary server-log path. Connection errors usually mean PostgreSQL is stopped or the `.env` role/password does not match your server. A `could not find driver` error means PHP needs `pdo_pgsql`. If `/api/me` works but writes return `403`, check that your cookie jar and current CSRF token belong to the same session.
 
