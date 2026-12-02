@@ -2,6 +2,65 @@
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
+
+// Apache may mount public/ under a subfolder. Remove only that folder from the route.
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$basePath = '';
+if (preg_match('#^(.*)/index\.php(?:/.*)?$#', $_SERVER['SCRIPT_NAME'] ?? '', $scriptMatch)) {
+    $basePath = $scriptMatch[1];
+}
+if ($basePath !== '' && str_starts_with($path, $basePath . '/')) {
+    $path = substr($path, strlen($basePath));
+}
+// Explicit index.php routes also work when Apache's mod_rewrite is unavailable.
+if ($path === '/index.php' || str_starts_with($path, '/index.php/')) {
+    $path = substr($path, strlen('/index.php')) ?: '/';
+}
+if ($path === '/' && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
+    header('Location: ' . ($basePath ?: '') . '/index.php/dashboard', true, 302);
+    exit;
+}
+
+// Each page has its own URL. A shared template keeps the forms and navigation consistent.
+$pageRoutes = ['/dashboard' => 'dashboard', '/tasks' => 'tasks', '/progress' => 'progress',
+    '/create' => 'create', '/tasks/active' => 'active-tasks',
+    '/tasks/completed' => 'completed-tasks', '/goals' => 'goals', '/goals/active' => 'active-goals',
+    '/goals/completed' => 'completed-goals', '/app.html' => 'active-tasks'];
+if (isset($pageRoutes[$path])) {
+    if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
+        header('Allow: GET, HEAD');
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(405);
+        echo '{"error":"Method not allowed."}';
+        exit;
+    }
+    $pageView = $pageRoutes[$path];
+    $appBase = ($basePath ?: '') . '/';
+    header('Content-Type: text/html; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: no-store');
+    if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') {
+        require __DIR__ . '/app.php';
+    }
+    exit;
+}
+
+// Serve only these public files through the development router. Private files stay inaccessible.
+$publicFiles = ['/login.html' => 'text/html',
+    '/register.html' => 'text/html', '/app.js' => 'text/javascript',
+    '/styles.css' => 'text/css', '/favicon.svg' => 'image/svg+xml'];
+foreach (['api', 'auth', 'ui', 'tasks', 'goals', 'overview'] as $module) {
+    $publicFiles["/js/$module.js"] = 'text/javascript';
+}
+if (isset($publicFiles[$path]) && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
+    header('Content-Type: ' . $publicFiles[$path] . '; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: no-store');
+    if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') {
+        readfile(__DIR__ . $path);
+    }
+    exit;
+}
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -31,7 +90,6 @@ try {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
 
-    $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $method = $_SERVER['REQUEST_METHOD'];
     // The table lists supported methods. Routes with numeric IDs are matched just below it.
     $routes = ['/api/register' => ['POST'], '/api/login' => ['POST'], '/api/logout' => ['POST'],
@@ -91,7 +149,7 @@ try {
         respond(['categories' => $categories->getCategories()]);
     }
     if ($route === '/api/dashboard') {
-        respond($tasks->statistics($userId) + $goals->statistics($userId));
+        respond($tasks->statistics($userId) + $goals->statistics($userId, ($_GET['include'] ?? '') === 'goal_counts'));
     }
     if ($route === '/api/tasks') {
         respond($method === 'GET' ? $taskController->index($userId) : $taskController->create($userId, $data), $method === 'POST' ? 201 : 200);

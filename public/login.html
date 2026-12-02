@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log in | Taskiefy</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="js/auth.js"></script>
+</head>
+<body data-page="login">
+<main class="auth-panel">
+    <a class="brand" href="index.php/dashboard"><img class="brand-mark" src="favicon.svg" width="35" height="35" alt="">Taskiefy</a>
+    <h1>Welcome back</h1>
+    <p>Log in to manage your tasks and goals.</p>
+    <p id="message" class="message" role="status" aria-atomic="true"></p>
+    <form id="auth-form" method="post" aria-describedby="message">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="100" autocomplete="username" required>
+        <label for="password">Password</label>
+        <div class="password-field">
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button id="password-toggle" type="button" class="secondary" aria-controls="password">Show password</button>
+        </div>
+        <button type="submit" class="auth-submit" disabled>Log in</button>
+    </form>
+    <noscript><p>Enable JavaScript to use this form.</p></noscript>
+    <p>New here? <a href="register.html">Create an account</a></p>
+</main>
+</body>
+</html>

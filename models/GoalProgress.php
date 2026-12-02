@@ -35,7 +35,30 @@ class GoalProgress
             JOIN goals g ON g.goal_id = p.goal_id WHERE p.goal_id = :goal_id AND g.user_id = :user_id
             AND completion_date BETWEEN :start AND :end');
         $statement->execute(['goal_id' => $goalId, 'user_id' => $userId, 'start' => $start, 'end' => $end]);
-        $total = (float) $statement->fetchColumn();
+        return $this->progressSummary((float) $statement->fetchColumn(), $target);
+    }
+
+    // Aggregate only the displayed page's goals. Dated entries stay in the detailed report.
+    public function summarizePage(array $goals, int $userId, string $date, string $start, string $end): array
+    {
+        $ids = array_column($goals, 'goal_id');
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+        $statement = $this->pdo->prepare("SELECT p.goal_id, SUM(p.progress_value)
+            FROM goal_progress p JOIN goals g ON g.goal_id = p.goal_id
+            WHERE g.user_id = ? AND p.completion_date BETWEEN ? AND ?
+                AND (g.frequency = 'Weekly' OR p.completion_date = ?)
+                AND p.goal_id IN ($placeholders)
+            GROUP BY p.goal_id");
+        $statement->execute([$userId, $start, $end, $date, ...$ids]);
+        $totals = $statement->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach ($goals as &$goal) {
+            $goal['progress'] = $this->progressSummary((float) ($totals[$goal['goal_id']] ?? 0), $goal['target_value']);
+        }
+        return $goals;
+    }
+
+    private function progressSummary(float $total, string $target): array
+    {
         // For example, 2.5 / 3 * 100 = 83.33%. Extra progress can exceed 100%.
         return ['total_progress' => $total, 'target_value' => (float) $target,
             'percentage' => round($total / (float) $target * 100, 2)];

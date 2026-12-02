@@ -1,3 +1,3 @@
 <?php
-// The development server sends every URL to index.php; it never serves private project files.
+// Use the same front controller for HTML, public assets, and JSON API routes.
 require __DIR__ . '/index.php';
