@@ -22,9 +22,17 @@ class GoalController
     // Return one page of the current user's goals.
     public function index(int $userId): array
     {
-        allowedFields($_GET, ['page', 'limit']);
+        allowedFields($_GET, ['page', 'limit', 'status', 'progress_date']);
         [$page, $limit] = pagination();
-        return ['goals' => $this->goals->getGoals($userId, $page, $limit), 'page' => $page, 'limit' => $limit];
+        $status = isset($_GET['status'])
+            ? choiceField($_GET['status'], 'status', ['Active', 'Completed', 'Inactive']) : null;
+        $date = isset($_GET['progress_date']) ? dateField($_GET['progress_date'], 'progress_date') : null;
+        $goals = $this->goals->getGoals($userId, $page, $limit, $status);
+        if ($date !== null && $goals !== []) {
+            [$start, $end] = $this->period($date, 'Weekly');
+            $goals = $this->progress->summarizePage($goals, $userId, $date, $start, $end);
+        }
+        return ['goals' => $goals, 'page' => $page, 'limit' => $limit];
     }
 
     // Check ownership whenever a goal is requested.
@@ -95,19 +103,22 @@ class GoalController
         if (!$goal) {
             requestError('Goal not found.', 404);
         }
-        $start = $date;
-        $end = $date;
-        if ($goal['frequency'] === 'Weekly') {
-            $day = new DateTimeImmutable($date);
-            $monday = $day->modify('-' . ((int) $day->format('N') - 1) . ' days');
-            $start = $monday->format('Y-m-d');
-            $end = $monday->modify('+6 days')->format('Y-m-d');
-        }
+        [$start, $end] = $this->period($date, $goal['frequency']);
         $result = ['period_start' => $start, 'period_end' => $end,
             'entries' => $this->progress->getGoalProgress($goalId, $userId, $start, $end)]
             + $this->progress->calculateGoalProgress($goalId, $userId, $start, $end, $goal['target_value']);
         $this->pdo->commit();
         return $result;
+    }
+
+    private function period(string $date, string $frequency): array
+    {
+        if ($frequency === 'Daily') {
+            return [$date, $date];
+        }
+        $day = new DateTimeImmutable($date);
+        $monday = $day->modify('-' . ((int) $day->format('N') - 1) . ' days');
+        return [$monday->format('Y-m-d'), $monday->modify('+6 days')->format('Y-m-d')];
     }
 
     // Targets must be positive, dates must be real, and end_date cannot precede start_date.

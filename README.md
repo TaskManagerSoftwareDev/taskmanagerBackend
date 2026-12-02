@@ -1,10 +1,38 @@
-# CSC 350 Task Manager backend
+# Taskiefy
 
-A PHP + PostgreSQL JSON backend for Zin Min Wai's Task Manager with goal tracking. There is no frontend and no framework or Composer dependency.
+Taskiefy is a task manager and recurring goal tracker built with HTML5, CSS3, vanilla JavaScript modules, PHP 8.2+, and PostgreSQL through PDO. Zin Min Wai's CSC 350 project includes account registration, login, task management, recurring goals, progress tracking, and dashboard statistics. The interface uses the existing JSON API. No framework, Composer package, npm installation, or frontend build step is required.
 
 The implementation follows `M1-finalpolished.pdf`, especially FR-01 through FR-14, the ownership rules, and the five-table design. For M2, PostgreSQL identity columns replace MySQL `AUTO_INCREMENT`, `TIMESTAMP` replaces `DATETIME`, and `ILIKE` handles case-insensitive searching. Task categories are optional, as allowed by M1 FR-04. An end date is optional, matching the relational schema and your M2 request. Goal frequencies are `Daily` and `Weekly`; goal statuses are `Active`, `Completed`, and `Inactive`.
 
-## Run on your Mac
+## Open the application on localhost
+
+If the database and `.env` are already configured, open VS Code's terminal in the project folder and run:
+
+```sh
+cd /Users/jezzjezz/TaskManager
+php -S 127.0.0.1:8000 -t public public/router.php
+```
+
+Keep PostgreSQL running and leave this terminal open. In Chrome, open **http://127.0.0.1:8000/**. The root address opens the Dashboard. The workspace checks your PHP session and sends signed-out users to login.
+
+If demo data has been seeded, use either local demonstration account:
+
+| Email | Password |
+| --- | --- |
+| `zin@email.com` | `Student123!` |
+| `john@email.com` | `Student123!` |
+
+You can also select **Create an account** to register your own user. Stop the server with **Ctrl+C**.
+
+If the terminal says **Address already in use**, first try opening the link: a server may already be running. Alternatively, start on port 8001 and use `http://127.0.0.1:8001/`:
+
+```sh
+php -S 127.0.0.1:8001 -t public public/router.php
+```
+
+If Chrome says **Connection refused**, start the PHP server and check that the URL's port matches the server's port.
+
+## First-time database setup
 
 Use PHP 8.2 or newer with `pdo_pgsql`, `mbstring`, and `curl` (curl is used by tests), plus a running PostgreSQL server. Check with:
 
@@ -16,7 +44,7 @@ psql -d postgres -c 'SELECT current_user;'
 
 If PHP is missing, install it with `brew install php`. PostgreSQL can be provided by Postgres.app or Homebrew; you only need one running server.
 
-From the project root:
+On a new setup, change to the project root. Copy the example settings **only if `.env` does not already exist**, so you do not replace working credentials:
 
 ```sh
 cd /Users/jezzjezz/TaskManager
@@ -33,34 +61,113 @@ psql -d task_manager -v ON_ERROR_STOP=1 -f database/schema.sql
 psql -d task_manager -v ON_ERROR_STOP=1 -f database/seed.sql
 ```
 
-The databases and development schema were already created in this workspace during implementation. Your local `.env` is configured for the existing `jezzjezz` role. Skip creation and initialization here unless you are setting up another machine. `schema.sql` deliberately fails if tables exist; it never drops your data. `seed.sql` can be rerun safely and only adds the three default categories.
+The development and test databases were already created in the original workspace. Skip creation and initialization if you are using that existing setup. On another machine, use your own PostgreSQL role in `.env`. `schema.sql` deliberately fails if tables exist; it never drops your data. `seed.sql` can be rerun safely and only adds the three default categories.
 
-Start the API:
+Create the separate test database once if you plan to run tests:
 
 ```sh
-php -S 127.0.0.1:8000 -t public public/router.php
+createdb task_manager_test
 ```
 
-Keep that terminal open. Stop the server with **Ctrl+C**. This is PHP's local development server. Only `public/` is the web root; the router sends every path through the API and does not serve configuration or SQL files.
+Only `public/` is the web root. Configuration, database scripts, and `.env` stay outside it.
+
+## Workspace pages
+
+| Page | Purpose |
+| --- | --- |
+| `/login.html` | Sign in with an email and password |
+| `/register.html` | Create an account and return to login |
+| `/index.php/dashboard` | See task counts, recent tasks, and active goal progress |
+| `/index.php/tasks` | Create, edit, complete, reopen, and delete tasks, with search and filters |
+| `/index.php/goals` | Manage goals and their status, record progress, or open a dated report |
+| `/index.php/progress` | Review task completion, goal counts, and current daily and weekly progress |
+
+The sidebar switches views and keeps the current view highlighted. On smaller screens, use **Menu** to open it. **Log out** ends the PHP session. Earlier workspace URLs such as `/app.html`, `/index.php/create`, and `/index.php/tasks/completed` still open the relevant view or status filter.
+
+## Frontend architecture
+
+- `public/app.php` contains the shared workspace, navigation, view containers, and forms. `public/app.js` switches views and checks the session. The account forms have their own HTML pages and share `public/js/auth.js`.
+- `public/js/api.js` handles JSON requests, session cookies, and the in-memory CSRF token. `public/js/ui.js` provides dialogs, messages, progress bars, date formatting, and helpers for loading and retrying individual sections.
+- `public/js/tasks.js` and `public/js/goals.js` connect their lists, filters, and forms to the API. `public/js/overview.js` renders the Dashboard and Progress views. `public/styles.css` defines the shared visual components, desktop sidebar, mobile menu, and responsive task cards.
+- `controllers/` validates requests, `models/` contains PostgreSQL queries, and `config/` holds the database connection and PHP helpers. `database/` contains the schema and seed scripts, and `tests/` contains the integration suite.
+
+## Frontend performance
+
+Each view fetches the data it needs. After the session check, the Dashboard loads counts, four recent tasks, and four active goals concurrently. Progress uses one counts request and one paginated goals request. Goal summaries come from a single grouped database query for the page, and dated entries load only when you open a detailed report. Earlier API responses keep their default shape.
+
+My Tasks and Goals load up to 10 records per page. Task searches wait 300 milliseconds after typing, and an older response cannot overwrite a newer search. Category choices are reused in memory while the workspace is open. Successful writes refresh the affected list or summary, and recording progress updates the affected goal's progress bar for the current period. Individual sections offer their own retry controls.
+
+The pages use native controls, system fonts, and CSS progress bars. PHP still authenticates and authorizes API requests and checks CSRF tokens on writes. The frontend renders user text with `textContent`.
+
+## Manual verification
+
+1. Register a new account. Confirm that invalid email, a password mismatch, and a duplicate email are handled. Try an incorrect password, then sign in successfully.
+2. Create a task on the Dashboard, complete it, and check that the counts update. In **My Tasks**, edit the task, try search and both filters, and cancel and confirm deletion. Create 11 tasks to exercise **Previous** and **Next**.
+3. Create one daily and one weekly goal. Edit a goal, add progress, and check the totals in **Goals** and **Progress**. Open **View progress** and select a date to verify the period. Try marking a goal completed, reopening it, and deleting it.
+4. Resize to 375, 768, 1024, and 1440 pixels. Use Tab and Enter to navigate, and Escape to dismiss a dialog or the mobile menu. Confirm visible focus and readable forms.
+5. Use the browser Network panel to slow or interrupt a request. Check for loading states and retry feedback. Log out in one tab and make a protected request in another tab to verify that the session redirects to login.
+
+## Known limitations
+
+- Collection responses contain the page number and limit, so filtered lists show **Previous**, **Next**, and the current page. When a page is exactly full, the interface checks the next page before it can tell whether more records exist.
+- Progress shows the current periods for the displayed page of goals. Older daily or weekly entries are available one period at a time in **View progress**. The API supplies no account-wide historical time series.
+- The interface uses the browser's calendar date for current views. The server determines which dates it will accept for recording progress using `APP_TIMEZONE`.
+- MAMP's own PHP configuration needs separate verification when using that setup.
+
+## Run with MAMP and PostgreSQL
+
+The built-in PHP server remains supported. MAMP is an alternative way to run the same application through Apache; it does not replace PostgreSQL.
+
+1. In MAMP, select an Apache/PHP setup with PHP 8.2 or newer. Set the document root to this project's **`public` directory**, for example `/Users/jezzjezz/TaskManager/public`.
+2. Keep your PostgreSQL server running. Configure `.env` for its host, port, role, password, and `task_manager` database. Do not change these settings to MAMP's MySQL credentials.
+3. Confirm that MAMP's selected PHP has `pdo_pgsql` and `mbstring`. The CLI integration tests also need `curl`. Your Homebrew PHP and MAMP PHP are separate installations, so checking `php -m` alone may check the wrong one.
+4. Make sure Apache allows the project's `.htaccess` settings (`AllowOverride All` for the served project directory). Start or restart MAMP's Apache server.
+5. Open `http://localhost:PORT/`, replacing `PORT` with the Apache port shown in your MAMP settings. Use that same host and port throughout login and subsequent requests.
+
+To inspect MAMP's PHP, substitute the installed version folder in these commands:
+
+```sh
+/Applications/MAMP/bin/php/phpVERSION/bin/php -m
+/Applications/MAMP/bin/php/phpVERSION/bin/php --ini
+```
+
+If `pdo_pgsql` is absent, use the `--ini` output to find that PHP installation's active configuration. If a compatible `pdo_pgsql.so` is bundled but disabled, enable it with `extension=pdo_pgsql.so` in the active `php.ini`, then restart Apache. If the extension is missing, install a PDO PostgreSQL extension built for that exact PHP version and architecture, or select a MAMP PHP installation that includes it. Do not copy Homebrew's extension binary into a different PHP build. Confirm that `pdo_pgsql` loads without errors before testing database routes through MAMP.
+
+`public/.htaccess` supports the existing `/api/...` routes when `mod_rewrite` is available. The frontend calls relative `index.php/api/...` URLs, which also work without URL rewriting. For example, `/index.php/api/me` is the fallback form of `/api/me`. Under a subfolder such as `/TaskManager/public/`, these URLs retain that prefix automatically.
+
+The root `.htaccess` denies access to private project files if the whole project is placed under Apache's web root; `public/.htaccess` allows the public directory. Prefer serving `public/` directly.
+
+The Milestone 3 browser checks use PHP's development server. If using MAMP, verify that its selected PHP version loads the PostgreSQL driver and that the same browser workflows work on its configured host and port.
 
 ## Add demo data
 
-Run these commands from the project root to seed both local databases:
+For the full demonstration dataset, run from the project root after initializing the database:
 
 ```sh
 php database/seed.php
-DB_NAME=task_manager_test php database/seed.php
 ```
 
-The script adds the M1 demo accounts `zin@email.com` and `john@email.com`. Both new accounts use the password `Student123!` for local demonstration. Zin owns three tasks and two active goals; John owns two separate tasks. The goals include three recent progress entries: daily water progress is 83.33% today, and weekly workout progress is 80% this week. Dates are based on when the seed first runs.
+The script adds the M1 demo accounts `zin@email.com` and `john@email.com`. Both new accounts use the password `Student123!` for local demonstration. Zin owns three tasks and two active goals; John owns two separate tasks. Three progress entries demonstrate 83.33% daily water progress on the seed date and 80% workout progress for that week. Later periods start at zero until you add progress; rerunning the seed does not move old entries to today's date.
 
 Passwords are hashed with PHP before insertion. Existing accounts with either demo email are skipped entirely, and their passwords and records are preserved. Rerunning the script does not duplicate their sample records. These credentials are for local demo data only. `seed.sql` remains the categories-only seed used by automated tests.
 
-After logging in as Zin, use `/api/tasks`, `/api/goals`, and `/api/dashboard` to see the demo records. Read the goal IDs from `/api/goals`, then open `/api/goals/{id}/progress` to see today's or this week's progress.
+Open the workspace and log in as Zin to see the demonstration records. The same records are available through `/api/tasks`, `/api/goals`, and `/api/dashboard` after login.
 
-## Try registration, login, and a task
+The separate SQL sample script supplies PostgreSQL `INSERT` statements for two demo users, three categories, and five representative tasks:
 
-The API uses a session cookie. `curl -c` saves cookies and `curl -b` sends them back. A CSRF token proves that a write request came from a client that read the session's token.
+```sh
+psql -d task_manager -v ON_ERROR_STOP=1 -f database/sample_data.sql
+```
+
+`sample_data.sql` looks up generated user and category IDs, stores bcrypt password hashes, and skips tasks that already have the same owner and title. It preserves existing accounts and task edits. It does not add goals or progress. If you want the full goal demonstration, run `seed.php` first: it skips accounts already created by the SQL script, including their missing goals. You can always create goals through the interface.
+
+Seeding the test database is optional. After creating it and initializing its schema, use `DB_NAME=task_manager_test php database/seed.php` if you want demo records there too. The test suite handles its own fixtures and does not require this command.
+
+## Test the API directly with curl
+
+You can use the HTML forms for everyday testing. These curl examples test the JSON endpoints directly. Typing `/api/login` into a browser address bar sends GET and returns `405 Method not allowed`; login requires POST.
+
+The API uses a session cookie. `curl -c` saves cookies and `curl -b` sends them back. A CSRF token proves that a write request came from a client that read the session's token. Keep the hostname consistent: `localhost` and `127.0.0.1` have separate browser cookies.
 
 First get an anonymous session and token:
 
@@ -126,7 +233,7 @@ curl -sS -X PATCH -b /tmp/task-manager-cookies.txt \
 
 ## Endpoints
 
-All requests and responses use JSON. `POST`, `PUT`, `PATCH`, and `DELETE` require the session's `X-CSRF-Token`, including registration, login, and logout. Registration, login, and `/api/me` can be accessed before login. All other routes require login.
+The following API routes return JSON. Bodies on registration, login, task, goal, and progress writes must be JSON objects with `Content-Type: application/json`. `POST`, `PUT`, `PATCH`, and `DELETE` require the session's `X-CSRF-Token`, including registration, login, and logout. Logout and DELETE do not require a body. Registration, login, and `/api/me` can be accessed before login. All other API routes require login. HTML pages and static assets are separate from these JSON endpoints.
 
 | Method | Endpoint | Body or query |
 | --- | --- | --- |
@@ -141,14 +248,14 @@ All requests and responses use JSON. `POST`, `PUT`, `PATCH`, and `DELETE` requir
 | PUT | `/api/tasks/{id}` | Replace editable fields using the same fields as creation |
 | DELETE | `/api/tasks/{id}` | No body |
 | PATCH | `/api/tasks/{id}/status` | Required `status` |
-| GET | `/api/goals` | Optional `page`, `limit` |
+| GET | `/api/goals` | Optional `page`, `limit`, `status`, and `progress_date=YYYY-MM-DD` for period summaries |
 | POST | `/api/goals` | Goal fields described below |
 | GET | `/api/goals/{id}` | One owned goal |
 | PUT | `/api/goals/{id}` | Replace editable fields using the same fields as creation |
 | DELETE | `/api/goals/{id}` | Also deletes its progress entries |
 | POST | `/api/goals/{id}/progress` | `progress_value`, `completion_date` |
 | GET | `/api/goals/{id}/progress` | Optional `date=YYYY-MM-DD`; defaults to today |
-| GET | `/api/dashboard` | Task and goal counts for the logged-in user |
+| GET | `/api/dashboard` | Task and goal counts for the logged-in user, with `completed_goals` when `include=goal_counts` is supplied |
 
 Single-item responses use `{"task":{...}}`, `{"goal":{...}}`, or `{"progress":{...}}`. Lists use `{"tasks":[...],"page":1,"limit":20}` or the equivalent `goals` key. Category lists use `{"categories":[...]}`. Deletes and logout return a `message`. Dashboard counts are returned directly, as in your request.
 
@@ -212,6 +319,8 @@ Read it with `GET /api/goals/1/progress?date=2026-09-29`. The response includes 
 | --- | --- | --- |
 | `database/schema.sql` | Defines the five tables, relationships, checks, and indexes | Initialize an empty database; inspect it with `psql -d task_manager -c '\dt'` |
 | `database/seed.sql` | Adds School, Work, Personal | `GET /api/categories` after login |
+| `database/seed.php` | Adds hashed demo users, tasks, goals, and recent progress | Log in as Zin through the HTML form |
+| `database/sample_data.sql` | Provides repeatable SQL inserts for representative users and tasks | Run with `psql` after schema initialization |
 | `config/database.php` | Loads settings and creates the PDO connection | Call `/api/me`; connection failures produce a safe JSON error |
 | `config/helpers.php` | Small shared functions for JSON, validation, pagination, and login checks | Send malformed JSON, empty fields, or unauthenticated requests |
 | `models/User.php` | Creates users and retrieves account information | Register and log in |
@@ -222,11 +331,16 @@ Read it with `GET /api/goals/1/progress?date=2026-09-29`. The response includes 
 | `controllers/AuthController.php` | Validates account input and manages authenticated sessions | Test login/logout and inspect `/api/me` |
 | `controllers/TaskController.php` | Validates task fields and delegates SQL to `Task` | Try valid and invalid task requests |
 | `controllers/GoalController.php` | Validates goals and progress, including ownership and dates | Try invalid dates, inactive goals, another user's goal |
-| `public/index.php` | Starts sessions, checks CSRF, routes requests, catches errors | Call the endpoint table above |
+| `public/index.php` | Routes HTML/assets and API requests, starts sessions, checks CSRF, catches errors | Open `/` and call the endpoints above |
 | `public/router.php` | Sends local development requests to `index.php` | Start the server with the documented command |
+| `public/login.html`, `public/register.html` | Account forms connected to the existing authentication API | Register, log in, and try invalid credentials |
+| `public/app.php` | Shared template for the four workspace views and their dialogs | Complete the workflows described above |
+| `public/app.js`, `public/js/` | Navigation, API calls, authentication, shared UI, and feature modules | Submit forms and check updates without a manual reload |
+| `public/styles.css` | Styles the forms, tables, and responsive layout | Resize the browser and inspect the sidebar, forms, and task cards |
+| `.htaccess`, `public/.htaccess` | Apache access controls and optional URL rewriting | Verify public pages load and `.env` is inaccessible through Apache |
 | `tests/run.php` | Runs real HTTP requests against a separate PostgreSQL test database | Run the command below |
 
-`config/helpers.php` is the only extra PHP file beyond your proposed structure. It avoids copying the same validation and response functions into every controller. There is no service layer.
+`config/helpers.php` avoids copying the same validation and response functions into every controller. The frontend adds no duplicate database logic: it calls the existing controllers through the API. There is no service layer.
 
 A task creation travels through these steps:
 
@@ -246,7 +360,7 @@ Other useful concepts:
 - `hash_equals()` safely compares CSRF tokens. Tokens are generated with `random_bytes()` and must stay with their session cookie.
 - `beginTransaction()` and `commit()` make related SQL operations succeed together. Goal operations lock the parent row so an edit cannot race with a progress entry. Failed transactions are rolled back.
 - A constructor saves the connection in `$this->pdo`, so other methods in that object can use it. `private` means only that class can directly access the property. `array|false` means a function returns either a row or `false` if none was found. `never` means a function always throws or exits.
-- JSON strings are data. A future frontend should display user text with `textContent` or HTML escaping; do not insert it as raw HTML.
+- JSON strings are data. The frontend displays user text with `textContent`; it does not insert descriptions or titles as raw HTML.
 
 ## Run the tests
 
@@ -264,16 +378,24 @@ php tests/run.php
 
 The script uses `.env` credentials, forces the database name to `task_manager_test`, starts its own temporary local PHP server on a free port, and initializes the test schema if absent. It does not use your development server. Each simulated browser has separate cookies. Each run registers unique accounts and deletes only those accounts and their dependent records in cleanup. It does not truncate tables or drop a database.
 
-The suite covers registration, password hashes, duplicate emails, login/logout, task CRUD and completion, search and combined filters, pagination, goal CRUD, daily/weekly sums, date and numeric validation, inactive goals, CSRF rejection, JSON errors, invalid routes/methods, private file URLs, dashboard counts, cascading deletion, and cross-user reads and writes.
+The suite covers registration, password hashes, duplicate emails, login/logout, task CRUD and completion, search and combined filters, pagination, goal CRUD, daily/weekly sums, date and numeric validation, inactive goals, CSRF rejection, JSON errors, invalid routes/methods, private file URLs, dashboard counts, cascading deletion, and cross-user reads and writes. It also checks HTML and asset responses, explicit `index.php/api/...` session handling, and the SQL sample script in an isolated schema that is rolled back after the checks.
 
 Run syntax checks with:
 
 ```sh
-find config models controllers public tests -name '*.php' -exec php -l {} \;
+find config models controllers public database tests -name '*.php' -exec php -l {} \;
 ```
 
-Implementation verification: **120 checks passed** against real PostgreSQL, and every PHP file passed syntax checking. The tested runtime was PHP 8.5.12 with PostgreSQL 18.6; the code uses PHP 8.2-compatible syntax, but a separate PHP 8.2 runtime was not tested.
+JavaScript is served as native browser modules. Node.js is optional for syntax checks.
+
+```sh
+for file in public/app.js public/js/*.js; do
+    node --input-type=module --check < "$file" || exit 1
+done
+```
+
+The backend suite exercises real HTTP requests. Use the manual verification steps above to repeat the browser checks independently.
 
 If a test fails, the script prints the error and the temporary server-log path. Connection errors usually mean PostgreSQL is stopped or the `.env` role/password does not match your server. A `could not find driver` error means PHP needs `pdo_pgsql`. If `/api/me` works but writes return `403`, check that your cookie jar and current CSRF token belong to the same session.
 
-Keep `.env` private. Use HTTPS and `SESSION_SECURE=1` when deploying; local HTTP uses `0`. This project implements the requested course backend. Production deployment would need its own server configuration and operational review.
+Keep `.env` private. Use HTTPS and `SESSION_SECURE=1` when deploying; local HTTP uses `0`. If local login does not persist, verify that `SESSION_SECURE=0`, cookies are allowed, and all page/API requests use the same host and port. This project implements the course backend and browser workspace. Production deployment would need its own server configuration and operational review.

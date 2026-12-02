@@ -19,11 +19,18 @@ class Goal
         return $statement->fetch();
     }
 
-    // SELECT this user's goals, with a small page size.
-    public function getGoals(int $userId, int $page, int $limit): array
+    // Filter in SQL before pagination so the completed page never misses matches on later pages.
+    public function getGoals(int $userId, int $page, int $limit, ?string $status = null): array
     {
-        $statement = $this->pdo->prepare('SELECT * FROM goals WHERE user_id = :id ORDER BY goal_id DESC LIMIT :limit OFFSET :offset');
+        $sql = 'SELECT * FROM goals WHERE user_id = :id';
+        if ($status !== null) {
+            $sql .= ' AND status = :status';
+        }
+        $statement = $this->pdo->prepare($sql . ' ORDER BY goal_id DESC LIMIT :limit OFFSET :offset');
         $statement->bindValue('id', $userId, PDO::PARAM_INT);
+        if ($status !== null) {
+            $statement->bindValue('status', $status);
+        }
         $statement->bindValue('limit', $limit, PDO::PARAM_INT);
         $statement->bindValue('offset', ($page - 1) * $limit, PDO::PARAM_INT);
         $statement->execute();
@@ -61,11 +68,16 @@ class Goal
     }
 
     // Count the user's goals for the JSON dashboard.
-    public function statistics(int $userId): array
+    public function statistics(int $userId, bool $includeCompleted = false): array
     {
         $statement = $this->pdo->prepare("SELECT COUNT(*) AS total_goals,
-            COUNT(*) FILTER (WHERE status = 'Active') AS active_goals FROM goals WHERE user_id = :id");
+            COUNT(*) FILTER (WHERE status = 'Active') AS active_goals,
+            COUNT(*) FILTER (WHERE status = 'Completed') AS completed_goals FROM goals WHERE user_id = :id");
         $statement->execute(['id' => $userId]);
-        return array_map('intval', $statement->fetch());
+        $counts = array_map('intval', $statement->fetch());
+        if (!$includeCompleted) {
+            unset($counts['completed_goals']);
+        }
+        return $counts;
     }
 }

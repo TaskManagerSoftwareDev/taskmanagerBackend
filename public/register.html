@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register | Taskiefy</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="js/auth.js"></script>
+</head>
+<body data-page="register">
+<main class="auth-panel">
+    <a class="brand" href="index.php/dashboard"><img class="brand-mark" src="favicon.svg" width="35" height="35" alt="">Taskiefy</a>
+    <h1>Create your account</h1>
+    <p>Your tasks and goals belong to your account.</p>
+    <p id="message" class="message" role="status" aria-atomic="true"></p>
+    <form id="auth-form" method="post" aria-describedby="message">
+        <label for="username">Username</label>
+        <input id="username" name="username" maxlength="50" autocomplete="nickname" required>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="100" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" required aria-describedby="password-help">
+        <p id="password-help" class="hint">Use 8–72 bytes. Spaces are allowed.</p>
+        <label for="confirm-password">Confirm password</label>
+        <input id="confirm-password" type="password" autocomplete="new-password" required>
+        <button type="submit" class="auth-submit" disabled>Create account</button>
+    </form>
+    <noscript><p>Enable JavaScript to use this form.</p></noscript>
+    <p>Already registered? <a href="login.html">Log in</a></p>
+</main>
+</body>
+</html>

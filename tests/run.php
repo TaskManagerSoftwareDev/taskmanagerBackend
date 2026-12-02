@@ -28,6 +28,20 @@ function newClient(): array
     return ['cookie' => tempnam(sys_get_temp_dir(), 'task-manager-cookie-'), 'token' => ''];
 }
 
+// Check HTML and static responses without assuming every route returns JSON.
+function publicRequest(string $path, int $expected, string $expectedText, string $contentType): void
+{
+    global $baseUrl;
+    $curl = curl_init($baseUrl . $path);
+    curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
+    $response = curl_exec($curl);
+    check($response !== false, 'Public route must respond: ' . $path);
+    check(curl_getinfo($curl, CURLINFO_RESPONSE_CODE) === $expected, 'Public route status: ' . $path);
+    check(str_contains(curl_getinfo($curl, CURLINFO_CONTENT_TYPE) ?: '', $contentType), 'Public route content type: ' . $path);
+    check(str_contains($response, $expectedText), 'Public route content: ' . $path);
+    unset($curl);
+}
+
 // Send a real HTTP request, carrying cookies just as a browser would.
 function request(array &$client, string $method, string $path, ?array $body = null,
     int $expected = 200, bool $csrf = true, ?string $rawBody = null): array
@@ -75,6 +89,26 @@ try {
     $school = (int) $categoryIds[0];
     $work = (int) $categoryIds[1];
 
+    // Test the SQL examples in an isolated schema, then roll everything back.
+    // Remove the files' outer transaction statements because this test owns the transaction.
+    $pdo->beginTransaction();
+    $sampleSchema = 'sample_test_' . bin2hex(random_bytes(6));
+    $pdo->exec('CREATE SCHEMA ' . $sampleSchema);
+    $pdo->exec('SET LOCAL search_path TO ' . $sampleSchema);
+    $schemaSql = preg_replace('/^(BEGIN|COMMIT);$/m', '', file_get_contents(dirname(__DIR__) . '/database/schema.sql'));
+    $sampleSql = preg_replace('/^(BEGIN|COMMIT);$/m', '', file_get_contents(dirname(__DIR__) . '/database/sample_data.sql'));
+    $pdo->exec($schemaSql);
+    $pdo->exec($sampleSql);
+    check((int) $pdo->query('SELECT COUNT(*) FROM tasks')->fetchColumn() === 5, 'SQL samples insert five tasks with valid foreign keys.');
+    check((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 2, 'SQL samples create two demo users.');
+    $sampleHash = $pdo->query("SELECT password_hash FROM users WHERE email = 'zin@email.com'")->fetchColumn();
+    check(password_verify('Student123!', $sampleHash), 'SQL samples store a working password hash.');
+    $pdo->exec("UPDATE tasks SET description = 'Keep my edits' WHERE title = 'Finish CSC 350 Project'");
+    $pdo->exec($sampleSql);
+    check((int) $pdo->query('SELECT COUNT(*) FROM tasks')->fetchColumn() === 5, 'Repeating SQL samples does not duplicate tasks.');
+    check($pdo->query("SELECT description FROM tasks WHERE title = 'Finish CSC 350 Project'")->fetchColumn() === 'Keep my edits', 'Repeating SQL samples preserves edits.');
+    $pdo->rollBack();
+
     // Ask the OS for an available local port, then start PHP using that port.
     $socket = stream_socket_server('tcp://127.0.0.1:0', $errorNumber, $errorMessage);
     if (!$socket) {
@@ -101,6 +135,26 @@ try {
         usleep(100000);
     }
     check($ready, 'Test server must start.');
+    // Preserve pretty API routes while adding explicit index.php routes for Apache without rewriting.
+    publicRequest('/login.html', 200, 'id="auth-form"', 'text/html');
+    publicRequest('/register.html', 200, 'id="username"', 'text/html');
+    publicRequest('/app.html', 200, 'id="task-rows"', 'text/html');
+    foreach (['dashboard', 'tasks', 'progress'] as $view) {
+        publicRequest('/' . $view, 200, 'data-view="' . $view . '"', 'text/html');
+        publicRequest('/index.php/' . $view, 200, 'data-view="' . $view . '"', 'text/html');
+    }
+    foreach (['/create' => 'create', '/tasks/active' => 'active-tasks',
+        '/tasks/completed' => 'completed-tasks', '/goals' => 'goals', '/goals/active' => 'active-goals',
+        '/goals/completed' => 'completed-goals'] as $path => $view) {
+        publicRequest($path, 200, 'data-view="' . $view . '"', 'text/html');
+        publicRequest('/index.php' . $path, 200, 'data-view="' . $view . '"', 'text/html');
+    }
+    publicRequest('/styles.css', 200, '.table-scroll', 'text/css');
+    publicRequest('/favicon.svg', 200, '<svg', 'image/svg+xml');
+    publicRequest('/app.js', 200, 'textContent', 'text/javascript');
+    foreach (['api', 'auth', 'ui', 'tasks', 'goals', 'overview'] as $module) {
+        publicRequest('/js/' . $module . '.js', 200, 'const ', 'text/javascript');
+    }
     $clients[] = newClient();
     $clients[] = newClient();
     $alice = &$clients[0];
@@ -110,6 +164,9 @@ try {
     $password = 'Student-password-123';
 
     $me = request($alice, 'GET', '/api/me');
+    request($alice, 'POST', '/create', [], 405);
+    $explicitMe = request($alice, 'GET', '/index.php/api/me');
+    check($explicitMe['csrf_token'] === $me['csrf_token'], 'Explicit front-controller routes share the same session.');
     check($me['user'] === null && strlen($alice['token']) === 64, 'Anonymous clients receive a token, not private user data.');
     request($alice, 'GET', '/api/tasks', null, 401);
     request($alice, 'POST', '/api/register', [], 403, false);
@@ -127,6 +184,7 @@ try {
     request($alice, 'POST', '/api/login', ['email' => strtoupper($email), 'password' => $password]);
     check($alice['token'] !== $oldToken, 'Login rotates the CSRF token.');
     check(request($alice, 'GET', '/api/me')['user']['username'] === 'Alice', 'The session remembers the user.');
+    check(request($alice, 'GET', '/index.php/api/me')['user']['username'] === 'Alice', 'MAMP fallback paths preserve authenticated sessions.');
     $stale = $alice;
     $stale['token'] = $oldToken;
     request($stale, 'POST', '/api/tasks', ['title' => 'Old token'], 403);
@@ -193,7 +251,23 @@ try {
     $weekly = request($alice, 'GET', "/api/goals/$weeklyId/progress?date=2026-10-04");
     check($weekly['percentage'] == 80 && $weekly['total_progress'] == 4, 'Weekly calculation excludes the next week: 4/5 = 80%.');
     check($weekly['period_start'] === '2026-09-28' && $weekly['period_end'] === '2026-10-04', 'Weeks run Monday through Sunday.');
+    $summaries = request($alice, 'GET', '/api/goals?progress_date=2026-09-29')['goals'];
+    check($summaries[0]['progress']['percentage'] === $weekly['percentage'] &&
+        $summaries[1]['progress']['percentage'] === $daily['percentage'],
+        'The paginated goal summaries match the daily and weekly reports.');
+    request($alice, 'GET', '/api/goals?progress_date=2026-02-30', null, 422);
     check(count(request($alice, 'GET', '/api/goals')['goals']) === 2, 'Goal listing contains the owned goals.');
+    request($alice, 'PUT', "/api/goals/$goalId", array_replace($goalData, ['status' => 'Completed']));
+    $completedGoals = request($alice, 'GET', '/api/goals?status=Completed&limit=1')['goals'];
+    check(count($completedGoals) === 1 && $completedGoals[0]['goal_id'] === $goalId,
+        'Completed goal filtering happens before pagination and excludes active goals.');
+    check(request($alice, 'GET', '/api/dashboard?include=goal_counts')['completed_goals'] === 1,
+        'The expanded dashboard counts only goals with Completed status.');
+    $activeGoals = request($alice, 'GET', '/api/goals?status=Active')['goals'];
+    check(count($activeGoals) === 1 && $activeGoals[0]['goal_id'] === $weeklyId,
+        'Active goal filtering excludes completed goals.');
+    request($alice, 'GET', '/api/goals?status=Unknown', null, 422);
+    request($alice, 'PUT', "/api/goals/$goalId", $goalData);
     $dashboard = request($alice, 'GET', '/api/dashboard');
     check($dashboard === ['total_tasks' => 3, 'completed_tasks' => 1, 'incomplete_tasks' => 2, 'total_goals' => 2, 'active_goals' => 2], 'Dashboard counts match stored records.');
 
@@ -204,6 +278,10 @@ try {
     request($bob, 'POST', '/api/login', ['email' => $bobEmail, 'password' => $password]);
     check(request($bob, 'GET', '/api/tasks')['tasks'] === [], 'Bob cannot list Alice tasks.');
     check(request($bob, 'GET', '/api/goals')['goals'] === [], 'Bob cannot list Alice goals.');
+    check(request($bob, 'GET', '/api/goals?progress_date=2026-09-29')['goals'] === [],
+        'Goal summaries preserve account ownership.');
+    request($alice, 'PUT', "/api/goals/$goalId", array_replace($goalData, ['status' => 'Completed']));
+    check(request($bob, 'GET', '/api/goals?status=Completed')['goals'] === [], 'Completed goal queries remain scoped to their user.');
     check(request($bob, 'GET', '/api/dashboard')['total_tasks'] === 0, 'Dashboard is scoped to its user.');
     request($bob, 'GET', "/api/tasks/$taskId", null, 404);
     request($bob, 'PUT', "/api/tasks/$taskId", ['title' => 'Stolen'], 404);

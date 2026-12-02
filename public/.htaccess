@@ -1,0 +1,13 @@
+# In MAMP, prefer setting the Apache document root to this public directory.
+Require all granted
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+AcceptPathInfo On
+
+# The frontend uses index.php/api/... and therefore also works without mod_rewrite.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>
