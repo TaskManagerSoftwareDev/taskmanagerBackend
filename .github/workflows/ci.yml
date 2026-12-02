@@ -1,0 +1,113 @@
+name: Taskiefy CI
+
+on:
+  push:
+    branches: [main, feat/taskiefy-workspace]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_NAME: task_manager_test
+      DB_USER: taskiefy_ci
+      DB_PASSWORD: taskiefy_ci_fixture_only
+      SESSION_SECURE: '0'
+      APP_TIMEZONE: America/New_York
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: task_manager_test
+          POSTGRES_USER: taskiefy_ci
+          POSTGRES_PASSWORD: taskiefy_ci_fixture_only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U taskiefy_ci -d task_manager_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out Taskiefy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP and its test extensions
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php8.3-cli php8.3-curl php8.3-mbstring php8.3-pgsql
+          sudo update-alternatives --set php /usr/bin/php8.3
+          php --version
+          php -r 'foreach (["curl", "mbstring", "pdo_pgsql"] as $extension) { if (!extension_loaded($extension)) { fwrite(STDERR, "Missing PHP extension: $extension\n"); exit(1); } }'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Validate PHP syntax
+        run: |
+          find config models controllers public database tests scripts -type f -name '*.php' -print0 |
+            while IFS= read -r -d '' file; do
+              php -l "$file"
+            done
+
+      - name: Validate JavaScript syntax
+        run: |
+          find public -type f -name '*.js' -print0 |
+            while IFS= read -r -d '' file; do
+              node --input-type=module --check < "$file"
+            done
+          find tests -type f -name '*.cjs' -print0 |
+            while IFS= read -r -d '' file; do
+              node --check "$file"
+            done
+
+      - name: Configure the isolated test database port
+        env:
+          TEST_DB_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          [[ "$TEST_DB_PORT" =~ ^[0-9]+$ ]]
+          printf 'DB_PORT=%s\n' "$TEST_DB_PORT" >> "$GITHUB_ENV"
+
+      - name: Run PHP unit tests
+        run: bash scripts/ci-check.sh unit "$RUNNER_TEMP/taskiefy-ci-results"
+
+      - name: Run PHP integration tests
+        run: bash scripts/ci-check.sh integration "$RUNNER_TEMP/taskiefy-ci-results"
+
+      - name: Run observability tests
+        run: bash scripts/ci-check.sh observability "$RUNNER_TEMP/taskiefy-ci-results"
+
+      - name: Install Playwright Chromium
+        run: |
+          browser_tools="$RUNNER_TEMP/taskiefy-browser"
+          npm install --prefix "$browser_tools" --no-save --no-package-lock playwright@1.62.1
+          "$browser_tools/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+
+      - name: Run browser journeys
+        env:
+          NODE_PATH: ${{ runner.temp }}/taskiefy-browser/node_modules
+        run: bash scripts/ci-check.sh browser "$RUNNER_TEMP/taskiefy-ci-results"
+
+      - name: Upload sanitized test summaries
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: taskiefy-test-results-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/taskiefy-ci-results/*.txt
+          if-no-files-found: ignore
+          retention-days: 7

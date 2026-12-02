@@ -1,5 +1,7 @@
 # Taskiefy
 
+[![Taskiefy CI](https://github.com/TaskManagerSoftwareDev/taskmanagerBackend/actions/workflows/ci.yml/badge.svg?branch=feat%2Ftaskiefy-workspace)](https://github.com/TaskManagerSoftwareDev/taskmanagerBackend/actions/workflows/ci.yml)
+
 Taskiefy is a task manager and recurring goal tracker built with HTML5, CSS3, vanilla JavaScript modules, PHP 8.2+, and PostgreSQL through PDO. Zin Min Wai's CSC 350 project includes account registration, login, task management, recurring goals, progress tracking, and dashboard statistics. The interface uses the existing JSON API. No framework, Composer package, npm installation, or frontend build step is required.
 
 The implementation follows `M1-finalpolished.pdf`, especially FR-01 through FR-14, the ownership rules, and the five-table design. For M2, PostgreSQL identity columns replace MySQL `AUTO_INCREMENT`, `TIMESTAMP` replaces `DATETIME`, and `ILIKE` handles case-insensitive searching. Task categories are optional, as allowed by M1 FR-04. An end date is optional, matching the relational schema and your M2 request. Goal frequencies are `Daily` and `Weekly`; goal statuses are `Active`, `Completed`, and `Inactive`.
@@ -416,6 +418,16 @@ The [Phase 6 report](docs/phase6-accessibility-report.md) and [sanitized measure
 
 See the [Phase 5 performance report](docs/phase5-performance-report.md) and [sanitized measurements](docs/performance/phase5-measurements.json) for the recorded runs.
 
+## GitHub Actions
+
+**Taskiefy CI** runs on pushes to `main` and `feat/taskiefy-workspace`, and on pull requests targeting `main`. The badge shows the feature branch's status. Manual runs are available from **Run workflow** once `ci.yml` is on the default branch. Manual runs require repository write access.
+
+The workflow checks PHP and JavaScript syntax, runs the PHP unit, integration, and observability suites, and executes six browser journeys with Playwright Chromium. It creates a fresh PostgreSQL service with a disposable `task_manager_test` database for each run.
+
+On GitHub, open **Actions**, select **Taskiefy CI**, then open the run and select the **quality-checks** job. Expand a step for its result. The run's **Artifacts** section contains the `taskiefy-test-results-*` download when a suite produced a summary. Summaries contain suite counts where available, browser journey statuses, and exit codes. They are retained for seven days. Reproduce a failed suite locally with the commands below to see its assertion details.
+
+See the [Phase 7 CI/CD report](docs/phase7-cicd-report.md) for verification results, broader local regressions, and rollback instructions.
+
 ## Run the tests
 
 ### PHP unit and integration checks
@@ -442,14 +454,22 @@ The script uses `.env` credentials, forces the database name to `task_manager_te
 
 The suite covers registration, password hashes, duplicate emails, login/logout, task CRUD and completion, search and combined filters, pagination, goal CRUD, daily/weekly sums, date and numeric validation, inactive goals, CSRF rejection, JSON errors, invalid routes/methods, private file URLs, dashboard counts, cascading deletion, and cross-user reads and writes. It also checks HTML and asset responses, explicit `index.php/api/...` session handling, and PostgreSQL constraints directly in an isolated schema that rolls back after the checks.
 
+### Observability checks
+
+Run the observability suite from the repository root. It starts a temporary PHP server and uses local fixtures, including an unavailable database connection.
+
+```sh
+php tests/observability.php
+```
+
 ### Browser journeys
 
 Run the PHP integration suite first to prepare `task_manager_test`. The optional browser runner uses Node.js 22 or newer and Playwright. Install the test tool in a temporary directory:
 
 ```sh
 qa_tools=$(mktemp -d)
-npm install --prefix "$qa_tools" playwright
-"$qa_tools/node_modules/.bin/playwright" install chromium
+npm install --prefix "$qa_tools" --no-save --no-package-lock playwright@1.62.1
+"$qa_tools/node_modules/.bin/playwright" install --only-shell chromium
 NODE_PATH="$qa_tools/node_modules" node tests/browser.cjs
 ```
 
@@ -457,19 +477,17 @@ If Google Chrome is already installed, you can skip the Chromium download and ru
 
 ### Syntax and manual checks
 
-Run syntax checks with:
+Run the same syntax checks as CI from the repository root with Bash.
 
-```sh
-find config models controllers public database tests scripts -name '*.php' -exec php -l {} \;
-```
-
-JavaScript is served as native browser modules. Node.js is optional for syntax checks.
-
-```sh
-for file in public/app.js public/js/*.js; do
-    node --input-type=module --check < "$file" || exit 1
-done
-node --check tests/browser.cjs
+```bash
+bash -eo pipefail <<'BASH'
+find config models controllers public database tests scripts -type f -name '*.php' -print0 |
+    while IFS= read -r -d '' file; do php -l "$file"; done
+find public -type f -name '*.js' -print0 |
+    while IFS= read -r -d '' file; do node --input-type=module --check < "$file"; done
+find tests -type f -name '*.cjs' -print0 |
+    while IFS= read -r -d '' file; do node --check "$file"; done
+BASH
 ```
 
 See the [Phase 3 QA report](docs/phase3-qa-report.md) for results and the coverage matrix. The [manual verification steps](#manual-verification) include responsive layout, keyboard navigation, and network recovery.
