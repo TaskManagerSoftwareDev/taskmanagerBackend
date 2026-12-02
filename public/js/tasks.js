@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { badge, button, byId, confirmDelete, empty, formatDate, invalidate, loadSection,
+import { badge, button, byId, confirmDelete, connectFieldErrors, empty, formatDate, invalidate, loadSection,
     message, node, pageSize, pagination, readPage, requiredText, run } from './ui.js';
 
 export function connectTasks(currentView, refreshDashboard, navigate) {
@@ -8,11 +8,13 @@ export function connectTasks(currentView, refreshDashboard, navigate) {
     const save = byId('task-save');
     const table = byId('tasks-table');
     const results = byId('tasks-results');
+    const announcement = byId('tasks-announcement');
     const filterForm = byId('task-filters');
     const pager = pagination('tasks', load);
     let categoryRequest;
     let editing = null;
     let searchTimer;
+    connectFieldErrors(form);
 
     function categories() {
         if (categoryRequest) return categoryRequest;
@@ -87,6 +89,7 @@ export function connectTasks(currentView, refreshDashboard, navigate) {
 
     function load(page = 1) {
         clearTimeout(searchTimer);
+        announcement.textContent = 'Loading tasks…';
         pager.loading();
         table.hidden = true;
         const query = new URLSearchParams({ limit: pageSize });
@@ -103,10 +106,12 @@ export function connectTasks(currentView, refreshDashboard, navigate) {
             table.hidden = !rows.length;
             if (!rows.length) {
                 const filtered = [...query.keys()].some(key => ['search', 'status', 'category_id'].includes(key));
+                announcement.textContent = filtered ? 'No matching tasks.' : 'No tasks yet.';
                 byId('tasks-state').append(filtered
                     ? empty('No tasks match these filters.', clearFilters, 'Clear filters')
                     : empty('You haven’t created any tasks yet.', () => open(), 'Create your first task'));
-            }
+            } else announcement.textContent = rows.length + (rows.length === 1 ? ' task' : ' tasks') +
+                ' shown on page ' + result.page + '.';
             pager.update(result, rows.length);
         }, byId('tasks-state'));
     }
@@ -122,6 +127,7 @@ export function connectTasks(currentView, refreshDashboard, navigate) {
         pager.loading();
         table.hidden = true;
         byId('tasks-state').replaceChildren(node('p', 'Searching…', 'loading'));
+        if (announcement.textContent !== 'Searching tasks…') announcement.textContent = 'Searching tasks…';
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => {
             if (currentView() === 'tasks') load();

@@ -39,32 +39,46 @@ class AuthController
             requestError('Email or password is incorrect.', 401);
         }
         // Regeneration prevents an attacker from choosing the session ID used after login.
-        session_regenerate_id(true);
-        $_SESSION = ['user_id' => $user['user_id'], 'csrf_token' => bin2hex(random_bytes(32))];
+        if (!@session_regenerate_id(true)) {
+            throw new RuntimeException('Session rotation failed.');
+        }
+        $_SESSION = ['user_id' => $user['user_id'], 'csrf_token' => newCsrfToken()];
         unset($user['password_hash']);
         return ['user' => $user, 'csrf_token' => $_SESSION['csrf_token']];
     }
 
     // Remove server-side login data and expire the browser cookie with matching cookie settings.
-    public function logout(): array
+    public static function logout(): array
     {
         $_SESSION = [];
+        if (!@session_destroy()) {
+            throw new RuntimeException('Session destruction failed.');
+        }
         $settings = session_get_cookie_params();
-        setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $settings['path'],
-            'secure' => $settings['secure'], 'httponly' => true, 'samesite' => 'Lax']);
-        session_destroy();
+        if (!setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $settings['path'],
+            'secure' => $settings['secure'], 'httponly' => $settings['httponly'], 'samesite' => $settings['samesite']])) {
+            throw new RuntimeException('Could not clear the session cookie.');
+        }
         return ['message' => 'Logged out.'];
     }
 
     // GET /api/me also provides the first CSRF token before registration or login.
     public function me(): array
     {
-        $user = isset($_SESSION['user_id']) ? $this->users->getUserById((int) $_SESSION['user_id']) : null;
-        if ($user === false) {
-            unset($_SESSION['user_id']);
-            $user = null;
+        return ['user' => $this->sessionUser(), 'csrf_token' => $_SESSION['csrf_token']];
+    }
+
+    public function sessionUser(): ?array
+    {
+        if (!isset($_SESSION['user_id'])) {
+            return null;
         }
-        return ['user' => $user, 'csrf_token' => $_SESSION['csrf_token']];
+        $user = $this->users->getUserById((int) $_SESSION['user_id']);
+        if ($user === false) {
+            $_SESSION = ['csrf_token' => newCsrfToken()];
+            return null;
+        }
+        return $user;
     }
 
     // Normalize emails so differently capitalized versions cannot register twice.
@@ -84,6 +98,9 @@ class AuthController
         if (!is_string($password) || str_contains($password, "\0") || strlen($password) > 72 ||
             strlen($password) < ($registration ? 8 : 1)) {
             requestError('Password must contain ' . ($registration ? '8' : '1') . ' to 72 bytes and no null characters.');
+        }
+        if ($registration && preg_match('/^[\s\p{Z}]+$/u', $password)) {
+            requestError('Password cannot consist only of whitespace.');
         }
         return $password;
     }

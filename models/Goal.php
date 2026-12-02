@@ -31,7 +31,7 @@ class Goal
         if ($status !== null) {
             $statement->bindValue('status', $status);
         }
-        $statement->bindValue('limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue('limit', $limit + 1, PDO::PARAM_INT); // Look ahead without changing the page offset.
         $statement->bindValue('offset', ($page - 1) * $limit, PDO::PARAM_INT);
         $statement->execute();
         return $statement->fetchAll();

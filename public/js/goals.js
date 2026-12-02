@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { badge, button, byId, confirmDelete, empty, formatDate, invalidate, loadSection, message,
+import { badge, button, byId, confirmDelete, connectFieldErrors, empty, fieldError, formatDate, invalidate, loadSection, message,
     meter, node, pageSize, pagination, readPage, requiredText, run, today } from './ui.js';
 
 export function fetchGoals({ date = today(), page = 1, limit = pageSize, status = '' } = {}) {
@@ -20,8 +20,14 @@ export function connectGoals(currentView, refreshDashboard, navigate) {
     const save = byId('goal-save');
     const results = byId('goals-results');
     const filter = byId('goal-filter');
+    const start = byId('goal-start');
+    const end = byId('goal-end');
     const pager = pagination('goals', load);
     let editing = null;
+    connectFieldErrors(form);
+    start.addEventListener('input', () => {
+        if (end.getAttribute('aria-invalid') === 'true') fieldError(end);
+    });
 
     const progressDialog = byId('progress-dialog');
     const progressForm = byId('progress-form');
@@ -115,11 +121,8 @@ export function connectGoals(currentView, refreshDashboard, navigate) {
     form.addEventListener('submit', event => {
         event.preventDefault();
         if (!requiredText(byId('goal-name'), 'Enter a goal name.')) return;
-        const end = byId('goal-end');
-        if (end.value && end.value < byId('goal-start').value) {
-            end.setCustomValidity('Choose an end date on or after the start date.');
-            end.reportValidity();
-            end.setCustomValidity('');
+        if (end.value && end.value < start.value) {
+            fieldError(end, 'Choose an end date on or after the start date.');
             return;
         }
         run(save, async () => {
@@ -144,6 +147,7 @@ export function connectGoals(currentView, refreshDashboard, navigate) {
         message('', true, 'progress-form-error');
         byId('progress-dialog-heading').textContent = (recording ? 'Record progress for ' : 'Progress for ') + goal.goal_name;
         byId('progress-amount').hidden = record.hidden = !recording;
+        byId('progress-required').textContent = recording ? 'A date and amount are required.' : 'A date is required.';
         amount.required = recording;
         view.hidden = recording;
         progressDate.min = recording ? goal.start_date : '0001-01-01';

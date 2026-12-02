@@ -1,11 +1,16 @@
 import { api } from './api.js';
-import { byId, message, requiredText, run } from './ui.js';
+import { byId, connectFieldErrors, fieldError, message, requiredText, run } from './ui.js';
 
 const registering = document.body.dataset.page === 'register';
 const form = byId('auth-form');
 const submit = form.querySelector('button[type="submit"]');
 const password = byId('password');
 let sessionReady = false;
+connectFieldErrors(form);
+password.addEventListener('input', () => {
+    const confirmation = byId('confirm-password');
+    if (confirmation?.getAttribute('aria-invalid') === 'true') fieldError(confirmation);
+});
 
 byId('password-toggle')?.addEventListener('click', event => {
     const showing = password.type === 'password';
@@ -32,13 +37,15 @@ form.addEventListener('submit', event => {
     if (registering && !requiredText(byId('username'), 'Enter a username.')) return;
     const bytes = new TextEncoder().encode(password.value).length;
     if (bytes > 72 || (registering && bytes < 8) || password.value.includes('\0')) {
-        message('Use a password of ' + (registering ? '8–72' : '1–72') + ' bytes with no null characters.', true);
-        password.focus();
+        fieldError(password, 'Use a password of ' + (registering ? '8–72' : '1–72') + ' bytes with no null characters.');
+        return;
+    }
+    if (registering && /^[\s\p{Z}]+$/u.test(password.value)) {
+        fieldError(password, 'Password cannot consist only of whitespace.');
         return;
     }
     if (registering && byId('confirm-password').value !== password.value) {
-        message('The passwords must match.', true);
-        byId('confirm-password').focus();
+        fieldError(byId('confirm-password'), 'The passwords must match.');
         return;
     }
 

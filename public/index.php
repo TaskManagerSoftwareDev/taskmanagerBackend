@@ -1,10 +1,14 @@
 <?php
+$requestStartedAt = hrtime(true);
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
+ini_set('zend.exception_ignore_args', '1');
 error_reporting(E_ALL);
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'");
 
 // Apache may mount public/ under a subfolder. Remove only that folder from the route.
-$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '';
 $basePath = '';
 if (preg_match('#^(.*)/index\.php(?:/.*)?$#', $_SERVER['SCRIPT_NAME'] ?? '', $scriptMatch)) {
     $basePath = $scriptMatch[1];
@@ -37,7 +41,6 @@ if (isset($pageRoutes[$path])) {
     $pageView = $pageRoutes[$path];
     $appBase = ($basePath ?: '') . '/';
     header('Content-Type: text/html; charset=utf-8');
-    header('X-Content-Type-Options: nosniff');
     header('Cache-Control: no-store');
     if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') {
         require __DIR__ . '/app.php';
@@ -54,43 +57,48 @@ foreach (['api', 'auth', 'ui', 'tasks', 'goals', 'overview'] as $module) {
 }
 if (isset($publicFiles[$path]) && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
     header('Content-Type: ' . $publicFiles[$path] . '; charset=utf-8');
-    header('X-Content-Type-Options: nosniff');
-    header('Cache-Control: no-store');
+    $file = __DIR__ . $path;
+    if ($publicFiles[$path] === 'text/html') {
+        header('Cache-Control: no-store');
+    } else {
+        // Static files are public. Check their contents before reusing a browser copy.
+        $hash = hash_file('sha256', $file);
+        if ($hash !== false) {
+            $etag = '"' . $hash . '"';
+            header('Cache-Control: public, no-cache');
+            header('ETag: ' . $etag);
+            foreach (explode(',', $_SERVER['HTTP_IF_NONE_MATCH'] ?? '') as $tag) {
+                $tag = trim($tag);
+                if ($tag === '*' || $tag === $etag || $tag === 'W/' . $etag) {
+                    http_response_code(304);
+                    exit;
+                }
+            }
+        } else {
+            header('Cache-Control: no-store');
+        }
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') {
-        readfile(__DIR__ . $path);
+        readfile($file);
     }
     exit;
 }
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-header('X-Content-Type-Options: nosniff');
 
 require dirname(__DIR__) . '/config/helpers.php';
+if ($path !== '/api' && !str_starts_with($path, '/api/')) {
+    respond(['error' => 'Route not found.'], 404);
+}
+require dirname(__DIR__) . '/config/RequestLog.php';
+$method = $_SERVER['REQUEST_METHOD'];
+$requestLog = new RequestLog($method, $requestStartedAt);
+header('X-Request-ID: ' . $requestLog->id);
+register_shutdown_function([$requestLog, 'complete']);
+
 $pdo = null;
+$failureEvent = 'request.unexpected_error';
 try {
-    require dirname(__DIR__) . '/config/database.php';
-    foreach (['User', 'Task', 'Category', 'Goal', 'GoalProgress'] as $model) {
-        require dirname(__DIR__) . "/models/$model.php";
-    }
-    foreach (['AuthController', 'TaskController', 'GoalController'] as $controller) {
-        require dirname(__DIR__) . "/controllers/$controller.php";
-    }
-
-    // HttpOnly keeps JavaScript from reading the cookie. Strict mode rejects invented session IDs.
-    ini_set('session.use_strict_mode', '1');
-    ini_set('session.use_only_cookies', '1');
-    session_name('task_manager_session');
-    session_set_cookie_params(['path' => '/', 'httponly' => true, 'samesite' => 'Lax',
-        'secure' => getenv('SESSION_SECURE') === '1']);
-    if (!session_start()) {
-        throw new RuntimeException('Session storage failed.');
-    }
-    if (!isset($_SESSION['csrf_token'])) {
-        // random_bytes creates an unpredictable value; bin2hex makes it safe to send as text.
-        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-    }
-
-    $method = $_SERVER['REQUEST_METHOD'];
     // The table lists supported methods. Routes with numeric IDs are matched just below it.
     $routes = ['/api/register' => ['POST'], '/api/login' => ['POST'], '/api/logout' => ['POST'],
         '/api/me' => ['GET'], '/api/categories' => ['GET'], '/api/tasks' => ['GET', 'POST'],
@@ -98,19 +106,42 @@ try {
     $id = null;
     $route = $path;
     if (preg_match('#^/api/(tasks|goals)/([1-9][0-9]*)(/(status|progress))?$#D', $path, $matches)) {
-        $id = positiveInteger($matches[2], 'id');
         $route = '/api/' . $matches[1] . '/{id}' . ($matches[3] ?? '');
+        $routes['/api/tasks/{id}'] = ['GET', 'PUT', 'DELETE'];
+        $routes['/api/tasks/{id}/status'] = ['PATCH'];
+        $routes['/api/goals/{id}'] = ['GET', 'PUT', 'DELETE'];
+        $routes['/api/goals/{id}/progress'] = ['GET', 'POST'];
     }
-    $routes['/api/tasks/{id}'] = ['GET', 'PUT', 'DELETE'];
-    $routes['/api/tasks/{id}/status'] = ['PATCH'];
-    $routes['/api/goals/{id}'] = ['GET', 'PUT', 'DELETE'];
-    $routes['/api/goals/{id}/progress'] = ['GET', 'POST'];
     if (!isset($routes[$route])) {
         requestError('Route not found.', 404);
+    }
+    $requestLog->setRoute($route);
+    if (isset($matches[2])) {
+        $id = positiveInteger($matches[2], 'id');
     }
     if (!in_array($method, $routes[$route], true)) {
         header('Allow: ' . implode(', ', $routes[$route]));
         requestError('Method not allowed.', 405);
+    }
+
+    require dirname(__DIR__) . '/config/database.php';
+    foreach (['User', 'Task', 'Category', 'Goal', 'GoalProgress'] as $model) {
+        require dirname(__DIR__) . "/models/$model.php";
+    }
+    foreach (['AuthController', 'TaskController', 'GoalController'] as $controller) {
+        require dirname(__DIR__) . "/controllers/$controller.php";
+    }
+    // HttpOnly keeps JavaScript from reading the cookie. Strict mode rejects invented session IDs.
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_name('task_manager_session');
+    session_set_cookie_params(['path' => '/', 'httponly' => true, 'samesite' => 'Lax',
+        'secure' => secureSessionCookie()]);
+    if (!@session_start()) {
+        throw new RuntimeException('Session storage failed.');
+    }
+    if (!isset($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = newCsrfToken();
     }
 
     // /me is public so a new client can obtain a token before login or registration.
@@ -124,11 +155,30 @@ try {
         }
     }
     $data = in_array($method, ['POST', 'PUT', 'PATCH'], true) && $route !== '/api/logout' ? readJson() : [];
-    $pdo = connectDatabase();
+
+    // These operations can finish even when PostgreSQL is unavailable.
+    if ($route === '/api/logout') {
+        respond(AuthController::logout());
+    }
+    if ($route === '/api/me' && !isset($_SESSION['user_id'])) {
+        respond(['user' => null, 'csrf_token' => $_SESSION['csrf_token']]);
+    }
+
+    $failureEvent = 'database.connection_failed';
+    $connectionStartedAt = hrtime(true);
+    try {
+        $pdo = connectDatabase();
+    } finally {
+        $requestLog->databaseConnectionFinished($connectionStartedAt);
+    }
+    $failureEvent = 'request.unexpected_error';
+    $authController = new AuthController(new User($pdo));
+    if (!$publicRoute && $authController->sessionUser() === null) {
+        requestError('Login is required.', 401);
+    }
     $categories = new Category($pdo);
     $tasks = new Task($pdo);
     $goals = new Goal($pdo);
-    $authController = new AuthController(new User($pdo));
     $taskController = new TaskController($tasks, $categories);
     $goalController = new GoalController($pdo, $goals, new GoalProgress($pdo));
 
@@ -139,9 +189,6 @@ try {
     if ($route === '/api/login') {
         respond($authController->login($data));
     }
-    if ($route === '/api/logout') {
-        respond($authController->logout());
-    }
     if ($route === '/api/me') {
         respond($authController->me());
     }
@@ -149,7 +196,9 @@ try {
         respond(['categories' => $categories->getCategories()]);
     }
     if ($route === '/api/dashboard') {
-        respond($tasks->statistics($userId) + $goals->statistics($userId, ($_GET['include'] ?? '') === 'goal_counts'));
+        allowedFields($_GET, ['include']);
+        $include = isset($_GET['include']) && choiceField($_GET['include'], 'include', ['goal_counts']);
+        respond($tasks->statistics($userId) + $goals->statistics($userId, $include));
     }
     if ($route === '/api/tasks') {
         respond($method === 'GET' ? $taskController->index($userId) : $taskController->create($userId, $data), $method === 'POST' ? 201 : 200);
@@ -184,13 +233,17 @@ try {
     respond($goalController->recordProgress($id, $userId, $data), 201);
 } catch (Throwable $exception) {
     // Roll back unfinished work before returning an error. Technical details stay in server logs.
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
-        $pdo->rollBack();
+    try {
+        if ($pdo instanceof PDO && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+    } catch (Throwable $rollbackError) {
+        $failureEvent = 'database.rollback_failed';
+        $exception = $rollbackError;
     }
-    if ($exception instanceof RuntimeException && !($exception instanceof PDOException) &&
-        $exception->getCode() >= 400 && $exception->getCode() <= 499) {
+    if ($exception instanceof RequestError) {
         respond(['error' => $exception->getMessage()], $exception->getCode());
     }
-    error_log((string) $exception);
-    respond(['error' => 'The server could not complete this request. Check the server log.'], 500);
+    $requestLog->failure($failureEvent, $exception);
+    respond(['error' => 'The server could not complete this request.', 'request_id' => $requestLog->id], 500);
 }

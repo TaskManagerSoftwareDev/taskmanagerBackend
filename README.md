@@ -1,5 +1,7 @@
 # Taskiefy
 
+[![Taskiefy CI](https://github.com/TaskManagerSoftwareDev/taskmanagerBackend/actions/workflows/ci.yml/badge.svg?branch=feat%2Ftaskiefy-workspace)](https://github.com/TaskManagerSoftwareDev/taskmanagerBackend/actions/workflows/ci.yml)
+
 Taskiefy is a task manager and recurring goal tracker built with HTML5, CSS3, vanilla JavaScript modules, PHP 8.2+, and PostgreSQL through PDO. Zin Min Wai's CSC 350 project includes account registration, login, task management, recurring goals, progress tracking, and dashboard statistics. The interface uses the existing JSON API. No framework, Composer package, npm installation, or frontend build step is required.
 
 The implementation follows `M1-finalpolished.pdf`, especially FR-01 through FR-14, the ownership rules, and the five-table design. For M2, PostgreSQL identity columns replace MySQL `AUTO_INCREMENT`, `TIMESTAMP` replaces `DATETIME`, and `ILIKE` handles case-insensitive searching. Task categories are optional, as allowed by M1 FR-04. An end date is optional, matching the relational schema and your M2 request. Goal frequencies are `Daily` and `Weekly`; goal statuses are `Active`, `Completed`, and `Inactive`.
@@ -109,7 +111,7 @@ The pages use native controls, system fonts, and CSS progress bars. PHP still au
 
 ## Known limitations
 
-- Collection responses contain the page number and limit, so filtered lists show **Previous**, **Next**, and the current page. When a page is exactly full, the interface checks the next page before it can tell whether more records exist.
+- Lists use offset pagination. If concurrent deletion leaves a page empty, the interface checks the preceding page.
 - Progress shows the current periods for the displayed page of goals. Older daily or weekly entries are available one period at a time in **View progress**. The API supplies no account-wide historical time series.
 - The interface uses the browser's calendar date for current views. The server determines which dates it will accept for recording progress using `APP_TIMEZONE`.
 - MAMP's own PHP configuration needs separate verification when using that setup.
@@ -257,7 +259,7 @@ The following API routes return JSON. Bodies on registration, login, task, goal,
 | GET | `/api/goals/{id}/progress` | Optional `date=YYYY-MM-DD`; defaults to today |
 | GET | `/api/dashboard` | Task and goal counts for the logged-in user, with `completed_goals` when `include=goal_counts` is supplied |
 
-Single-item responses use `{"task":{...}}`, `{"goal":{...}}`, or `{"progress":{...}}`. Lists use `{"tasks":[...],"page":1,"limit":20}` or the equivalent `goals` key. Category lists use `{"categories":[...]}`. Deletes and logout return a `message`. Dashboard counts are returned directly, as in your request.
+Single-item responses use `{"task":{...}}`, `{"goal":{...}}`, or `{"progress":{...}}`. Task and goal lists include their collection, `page`, `limit`, and `has_more`. Category lists use `{"categories":[...]}`. Deletes and logout return a `message`. Dashboard counts are returned directly.
 
 `PUT` replaces all editable fields: always send the required fields and any optional values you want to keep. Omitted task status defaults to `Incomplete`; omitted goal status defaults to `Active`. Omitted descriptions become empty text, and omitted category/end date becomes `null`.
 
@@ -276,7 +278,7 @@ Creation returns `201`; successful reads, edits, and deletions return `200`. Err
 | 413 | Body exceeds 64 KiB |
 | 415 | Body needs `Content-Type: application/json` |
 | 422 | Invalid fields, dates, values, or choices |
-| 500 | Unexpected error; technical details go to the server terminal/log |
+| 500 | Unexpected error; JSON includes a request ID for the server log |
 
 Emails are normalized to lowercase. Passwords must contain 8 to 72 bytes and no null characters. Task titles allow 255 characters, usernames 50, emails 100, goal names 100, and descriptions 20000. Unknown body fields are rejected, including client-supplied `user_id`.
 
@@ -362,9 +364,81 @@ Other useful concepts:
 - A constructor saves the connection in `$this->pdo`, so other methods in that object can use it. `private` means only that class can directly access the property. `array|false` means a function returns either a row or `false` if none was found. `never` means a function always throws or exits.
 - JSON strings are data. The frontend displays user text with `textContent`; it does not insert descriptions or titles as raw HTML.
 
+## Security
+
+- PHP hashes passwords with `password_hash()` and checks them with `password_verify()`. Successful login rotates the session ID and CSRF token. Logout destroys the session and expires the cookie. Protected requests verify that the session's user still exists.
+- The session cookie uses HttpOnly and SameSite=Lax. The web server's HTTPS flag enables Secure automatically. For a deployment where a reverse proxy ends HTTPS, set `SESSION_SECURE=1` explicitly. Local HTTP development uses `SESSION_SECURE=0`.
+- PHP checks the CSRF token for writes, including account and logout requests. The task, goal, progress, and dashboard queries use the session's user ID. PDO prepared statements bind input values, and server-side validation checks supported fields, types, lengths, and limits.
+- Taskiefy renders user text with `textContent`. Its Content Security Policy allows same-origin resources and prevents the app from being framed. PHP sends the policy for its responses. Apache requires `mod_headers` for the same policy on the directly served login and registration pages.
+- Unexpected API errors return a generic JSON message. The exception log records error type, code, file, and line. The frontend checks JSON responses and times out after 15 seconds. It keeps failed form drafts and asks users to verify whether a timed-out write was saved before trying again.
+- Run `php tests/run.php` against `task_manager_test` to exercise the security cases, including separate accounts, session and cookie behavior, CSRF, validation, and private-file routing. See [the Phase 2 report](docs/phase2-security-report.md) for results and manual checks.
+
+Use HTTPS in a deployment and keep `.env` outside the web root. Taskiefy has no application-level login rate limiter. Production should enforce a rate limit at the hosting or proxy layer. PHP's session storage and retention settings govern normal session expiry.
+
+## Observability
+
+Every API request returns an `X-Request-ID` header and produces a JSON completion record in PHP's error log. A handled 500 response includes the same value in its `request_id` field. Requests lasting at least 500 ms are marked as slow. Logs use normalized paths such as `/api/tasks/{id}`, and omit raw URLs, query strings, bodies, account identities, credentials, session IDs, and CSRF tokens.
+
+On the PHP development server, records normally appear in the terminal. MAMP commonly uses `/Applications/MAMP/logs/php_error.log`. Check PHP's `error_log` setting if your installation uses another location. To capture a private local file, start the server with:
+
+```sh
+log_file=$(mktemp "${TMPDIR:-/tmp}/taskiefy-log.XXXXXX")
+printf '%s\n' "$log_file"
+php -d "error_log=$log_file" -S 127.0.0.1:8000 -t public public/router.php
+```
+
+To investigate an error, open the failed API request in the browser's Network panel and copy its `X-Request-ID`. In another terminal, search the PHP log for that value:
+
+```sh
+grep -F -- 'PASTE_REQUEST_ID_HERE' /path/to/php-error.log
+php scripts/summarize-logs.php /path/to/php-error.log
+```
+
+The summary reports totals, status counts, average server duration, database connection failures, and up to five of the longest requests in the file. Run `php tests/observability.php` to verify request correlation, privacy, and logging behavior. The test uses temporary files and does not require a running database.
+
+Keep log files outside the web root and Git. For a deployment, restrict file access and configure PHP or the host to rotate and expire logs. Review access-log formats separately so the web server does not record query strings or sensitive headers. See the [Phase 4 observability report](docs/phase4-observability-report.md) for examples and measured results.
+
+## Accessibility and responsive layouts
+
+- Use **Tab** and **Shift+Tab** to move between controls. The workspace's first tab stop is **Skip to content**. Use **Enter** or **Space** to activate buttons and **Escape** to dismiss a dialog or an open mobile menu. In task and goal dialogs, the first field receives focus. Closing a dialog restores its opener when possible. If a completed action replaces the focused row, focus returns to the view heading.
+- Forms label their inputs and identify required fields. Custom validation marks the field and links its error message. Task search announces matching results, and save and progress actions retain their live feedback. Form controls have a visible focus outline and higher-contrast borders.
+- The navigation collapses on smaller screens. Task rows become cards, and dialogs can scroll within short viewports. Phase 6 tested 320, 375, 390, 768, 1024, and 1440 CSS px, a landscape viewport, and a 200% text-size simulation in Chrome. The app uses no interface animations.
+
+Run the [browser journeys](#browser-journeys) for the keyboard-only and reflow checks. To repeat an automated audit, follow the [Lighthouse procedure](#performance-testing), select **Accessibility**, and audit Login, Registration, Dashboard, My Tasks, Goals, and Progress. Keep the authenticated session for the last four. Open representative dialogs and check their focus and errors separately.
+
+The [Phase 6 report](docs/phase6-accessibility-report.md) and [sanitized measurements](docs/accessibility/phase6-measurements.json) record the findings, scores, and test limits. Screen-reader behavior, other browsers, and browser-toolbar zoom still need independent verification.
+
+## Performance testing
+
+1. Start Taskiefy with a disposable test account. Use representative data such as 12 tasks and two active goals with progress.
+2. Open **Lighthouse** in Chrome DevTools. Use **Navigation** mode and select Performance, Accessibility, and Best Practices. Audit Login and Registration while signed out. Sign in before auditing Dashboard and My Tasks, and turn off **Clear storage** to keep the session cookie. Clear the HTTP cache separately before each cold run.
+3. Confirm that authenticated reports show the workspace URL and signed-in view. Match the device, throttling, and fixture data, run each workspace audit at least twice, and compare FCP, LCP, TBT, CLS, Speed Index, and the category scores.
+4. Use the **Network** panel with **Disable cache** unchecked to inspect repeat navigation. Unchanged CSS, JavaScript, and SVG files should revalidate. Check that `/api/me` and private data still use `Cache-Control: no-store`. Filter a task list to exactly ten results to verify that **Next** is disabled on the final page.
+5. To measure API server timings, capture the PHP log as described in [Observability](#observability) and run `php scripts/summarize-logs.php` against it.
+
+See the [Phase 5 performance report](docs/phase5-performance-report.md) and [sanitized measurements](docs/performance/phase5-measurements.json) for the recorded runs.
+
+## GitHub Actions
+
+**Taskiefy CI** runs on pushes to `main` and `feat/taskiefy-workspace`, and on pull requests targeting `main`. The badge shows the feature branch's status. Manual runs are available from **Run workflow** once `ci.yml` is on the default branch. Manual runs require repository write access.
+
+The workflow checks PHP and JavaScript syntax, runs the PHP unit, integration, and observability suites, and executes six browser journeys with Playwright Chromium. It creates a fresh PostgreSQL service with a disposable `task_manager_test` database for each run.
+
+On GitHub, open **Actions**, select **Taskiefy CI**, then open the run and select the **quality-checks** job. Expand a step for its result. The run's **Artifacts** section contains the `taskiefy-test-results-*` download when a suite produced a summary. Summaries contain suite counts where available, browser journey statuses, and exit codes. They are retained for seven days. Reproduce a failed suite locally with the commands below to see its assertion details.
+
+See the [Phase 7 CI/CD report](docs/phase7-cicd-report.md) for verification results, broader local regressions, and rollback instructions.
+
 ## Run the tests
 
-Create the separate test database once (already done in this workspace):
+### PHP unit and integration checks
+
+Run the unit checks with PHP and `mbstring`. They need no database or web server.
+
+```sh
+php tests/unit.php
+```
+
+For integration checks, create the separate PostgreSQL test database once if it does not already exist:
 
 ```sh
 createdb task_manager_test
@@ -378,24 +452,46 @@ php tests/run.php
 
 The script uses `.env` credentials, forces the database name to `task_manager_test`, starts its own temporary local PHP server on a free port, and initializes the test schema if absent. It does not use your development server. Each simulated browser has separate cookies. Each run registers unique accounts and deletes only those accounts and their dependent records in cleanup. It does not truncate tables or drop a database.
 
-The suite covers registration, password hashes, duplicate emails, login/logout, task CRUD and completion, search and combined filters, pagination, goal CRUD, daily/weekly sums, date and numeric validation, inactive goals, CSRF rejection, JSON errors, invalid routes/methods, private file URLs, dashboard counts, cascading deletion, and cross-user reads and writes. It also checks HTML and asset responses, explicit `index.php/api/...` session handling, and the SQL sample script in an isolated schema that is rolled back after the checks.
+The suite covers registration, password hashes, duplicate emails, login/logout, task CRUD and completion, search and combined filters, pagination, goal CRUD, daily/weekly sums, date and numeric validation, inactive goals, CSRF rejection, JSON errors, invalid routes/methods, private file URLs, dashboard counts, cascading deletion, and cross-user reads and writes. It also checks HTML and asset responses, explicit `index.php/api/...` session handling, and PostgreSQL constraints directly in an isolated schema that rolls back after the checks.
 
-Run syntax checks with:
+### Observability checks
 
-```sh
-find config models controllers public database tests -name '*.php' -exec php -l {} \;
-```
-
-JavaScript is served as native browser modules. Node.js is optional for syntax checks.
+Run the observability suite from the repository root. It starts a temporary PHP server and uses local fixtures, including an unavailable database connection.
 
 ```sh
-for file in public/app.js public/js/*.js; do
-    node --input-type=module --check < "$file" || exit 1
-done
+php tests/observability.php
 ```
 
-The backend suite exercises real HTTP requests. Use the manual verification steps above to repeat the browser checks independently.
+### Browser journeys
+
+Run the PHP integration suite first to prepare `task_manager_test`. The optional browser runner uses Node.js 22 or newer and Playwright. Install the test tool in a temporary directory:
+
+```sh
+qa_tools=$(mktemp -d)
+npm install --prefix "$qa_tools" --no-save --no-package-lock playwright@1.62.1
+"$qa_tools/node_modules/.bin/playwright" install --only-shell chromium
+NODE_PATH="$qa_tools/node_modules" node tests/browser.cjs
+```
+
+If Google Chrome is already installed, you can skip the Chromium download and run `TASKIEFY_BROWSER_CHANNEL=chrome NODE_PATH="$qa_tools/node_modules" node tests/browser.cjs` instead. The runner starts its own local PHP server against `task_manager_test`. It uses separate browser sessions and removes its generated accounts and dependent records after the run. It covers new-user onboarding, daily and weekly goal tracking, recovery after a rejected form submission, two-account isolation, keyboard-only use, and responsive layouts.
+
+### Syntax and manual checks
+
+Run the same syntax checks as CI from the repository root with Bash.
+
+```bash
+bash -eo pipefail <<'BASH'
+find config models controllers public database tests scripts -type f -name '*.php' -print0 |
+    while IFS= read -r -d '' file; do php -l "$file"; done
+find public -type f -name '*.js' -print0 |
+    while IFS= read -r -d '' file; do node --input-type=module --check < "$file"; done
+find tests -type f -name '*.cjs' -print0 |
+    while IFS= read -r -d '' file; do node --check "$file"; done
+BASH
+```
+
+See the [Phase 3 QA report](docs/phase3-qa-report.md) for results and the coverage matrix. The [manual verification steps](#manual-verification) include responsive layout, keyboard navigation, and network recovery.
 
 If a test fails, the script prints the error and the temporary server-log path. Connection errors usually mean PostgreSQL is stopped or the `.env` role/password does not match your server. A `could not find driver` error means PHP needs `pdo_pgsql`. If `/api/me` works but writes return `403`, check that your cookie jar and current CSRF token belong to the same session.
 
-Keep `.env` private. Use HTTPS and `SESSION_SECURE=1` when deploying; local HTTP uses `0`. If local login does not persist, verify that `SESSION_SECURE=0`, cookies are allowed, and all page/API requests use the same host and port. This project implements the course backend and browser workspace. Production deployment would need its own server configuration and operational review.
+If local login does not persist, verify that `SESSION_SECURE=0`, cookies are allowed, and all page/API requests use the same host and port.

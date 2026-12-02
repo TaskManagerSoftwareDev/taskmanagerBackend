@@ -14,6 +14,11 @@ if (!isset($pageView, $appBase)) {
     <title>Taskiefy</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
+    <link rel="modulepreload" href="js/api.js">
+    <link rel="modulepreload" href="js/goals.js">
+    <link rel="modulepreload" href="js/overview.js">
+    <link rel="modulepreload" href="js/tasks.js">
+    <link rel="modulepreload" href="js/ui.js">
     <script type="module" src="app.js"></script>
 </head>
 <body data-view="<?= htmlspecialchars($pageView, ENT_QUOTES, 'UTF-8') ?>">
@@ -52,7 +57,7 @@ if (!isset($pageView, $appBase)) {
                         <header class="welcome">
                             <div class="welcome-copy">
                                 <p id="today-label" class="date-label"></p>
-                                <h1 id="dashboard-heading">Welcome back, <span id="welcome-name"></span></h1>
+                                <h1 id="dashboard-heading" tabindex="-1">Welcome back, <span id="welcome-name"></span></h1>
                                 <p>Make a plan for today and keep your goals moving.</p>
                                 <button type="button" data-create="task">+ Create task</button>
                             </div>
@@ -85,7 +90,7 @@ if (!isset($pageView, $appBase)) {
             </section>
 
             <section data-panel="tasks" hidden aria-labelledby="tasks-heading">
-                <header class="view-heading"><div><h1 id="tasks-heading">My Tasks</h1><p>Organize your work and track what’s done.</p></div><button type="button" data-create="task">+ Create task</button></header>
+                <header class="view-heading"><div><h1 id="tasks-heading" tabindex="-1">My Tasks</h1><p>Organize your work and track what’s done.</p></div><button type="button" data-create="task">+ Create task</button></header>
                 <div class="panel">
                     <form id="task-filters" class="filters">
                         <div><label for="search">Search tasks</label><input type="search" id="search" maxlength="255" placeholder="Search by title"></div>
@@ -94,6 +99,7 @@ if (!isset($pageView, $appBase)) {
                         <button id="filter-reset" type="button" class="secondary">Clear filters</button>
                     </form>
                     <p id="categories-status" class="hint" role="status"></p>
+                    <p id="tasks-announcement" class="sr-only" role="status" aria-atomic="true"></p>
                     <div id="tasks-results" class="section-body">
                         <div class="table-scroll">
                             <table id="tasks-table" role="table" hidden>
@@ -109,14 +115,14 @@ if (!isset($pageView, $appBase)) {
             </section>
 
             <section data-panel="goals" hidden aria-labelledby="goals-heading">
-                <header class="view-heading"><div><h1 id="goals-heading">Goals</h1><p>Set a daily or weekly target and track your progress.</p></div><button type="button" data-create="goal">+ Create goal</button></header>
+                <header class="view-heading"><div><h1 id="goals-heading" tabindex="-1">Goals</h1><p>Set a daily or weekly target and track your progress.</p></div><button type="button" data-create="goal">+ Create goal</button></header>
                 <div class="goal-filter"><label for="goal-filter">Status</label><select id="goal-filter"><option value="">All statuses</option><option>Active</option><option>Completed</option><option>Inactive</option></select></div>
                 <div id="goals-results" class="goal-grid section-body"></div>
                 <div id="goals-pagination" class="pagination" hidden><button id="goals-previous" type="button" class="secondary">Previous</button><span id="goals-page" aria-live="polite"></span><button id="goals-next" type="button" class="secondary">Next</button></div>
             </section>
 
             <section data-panel="progress" hidden aria-labelledby="progress-heading">
-                <header class="view-heading"><div><h1 id="progress-heading">Progress</h1><p>Review task completion and your current goal periods.</p></div></header>
+                <header class="view-heading"><div><h1 id="progress-heading" tabindex="-1">Progress</h1><p>Review task completion and your current goal periods.</p></div></header>
                 <div id="progress-stats" class="stats section-body"></div>
                 <div id="progress-goal-state"></div>
                 <div id="progress-goal-grid" class="dashboard-grid" hidden>
@@ -137,9 +143,14 @@ if (!isset($pageView, $appBase)) {
 <dialog id="task-dialog" aria-labelledby="task-form-heading">
     <form id="task-form">
         <h2 id="task-form-heading"></h2>
+        <p class="hint form-help">The title is required.</p>
         <p id="task-form-error" class="message error" role="alert"></p>
         <div class="form-grid">
-            <div class="wide"><label for="task-title">Title</label><input id="task-title" name="title" maxlength="255" required autofocus></div>
+            <div class="wide">
+                <label for="task-title">Title</label>
+                <input id="task-title" name="title" maxlength="255" required autofocus aria-describedby="task-title-error">
+                <p id="task-title-error" class="field-error" role="alert"></p>
+            </div>
             <div class="wide"><label for="task-description">Description <span class="hint">(optional)</span></label><textarea id="task-description" name="description" maxlength="20000" rows="4"></textarea></div>
             <div><label for="task-category">Category</label><select id="task-category" name="category_id"><option value="">Uncategorized</option></select></div>
             <div><label for="task-status">Status</label><select id="task-status" name="status"><option>Incomplete</option><option>Completed</option></select></div>
@@ -152,14 +163,23 @@ if (!isset($pageView, $appBase)) {
 <dialog id="goal-dialog" aria-labelledby="goal-form-heading">
     <form id="goal-form">
         <h2 id="goal-form-heading"></h2>
+        <p class="hint form-help">Goal name, target per period, and start date are required.</p>
         <p id="goal-form-error" class="message error" role="alert"></p>
         <div class="form-grid">
-            <div class="wide"><label for="goal-name">Goal name</label><input id="goal-name" name="goal_name" maxlength="100" required autofocus></div>
+            <div class="wide">
+                <label for="goal-name">Goal name</label>
+                <input id="goal-name" name="goal_name" maxlength="100" required autofocus aria-describedby="goal-name-error">
+                <p id="goal-name-error" class="field-error" role="alert"></p>
+            </div>
             <div class="wide"><label for="goal-description">Description <span class="hint">(optional)</span></label><textarea id="goal-description" name="description" maxlength="20000" rows="3"></textarea></div>
             <div><label for="goal-target">Target per period</label><input id="goal-target" name="target_value" type="number" min="0.01" max="99999999.99" step="0.01" required></div>
             <div><label for="goal-frequency">Frequency</label><select id="goal-frequency" name="frequency"><option>Daily</option><option>Weekly</option></select></div>
             <div><label for="goal-start">Start date</label><input id="goal-start" name="start_date" type="date" max="9999-12-31" required></div>
-            <div><label for="goal-end">End date <span class="hint">(optional)</span></label><input id="goal-end" name="end_date" type="date" max="9999-12-31"></div>
+            <div>
+                <label for="goal-end">End date <span class="hint">(optional)</span></label>
+                <input id="goal-end" name="end_date" type="date" max="9999-12-31" aria-describedby="goal-end-error">
+                <p id="goal-end-error" class="field-error" role="alert"></p>
+            </div>
             <div><label for="goal-status">Status</label><select id="goal-status" name="status"><option>Active</option><option>Completed</option><option>Inactive</option></select></div>
         </div>
         <div class="dialog-actions"><button type="button" class="secondary" data-close>Cancel</button><button id="goal-save" type="submit">Save goal</button></div>
@@ -170,6 +190,7 @@ if (!isset($pageView, $appBase)) {
     <h2 id="progress-dialog-heading"></h2>
     <p id="progress-form-error" class="message error" role="alert"></p>
     <form id="progress-form">
+        <p id="progress-required" class="hint form-help"></p>
         <div class="form-grid">
             <div><label for="progress-date">Date</label><input id="progress-date" name="completion_date" type="date" max="9999-12-31" required autofocus></div>
             <div id="progress-amount"><label for="progress-value">Amount to add</label><input id="progress-value" name="progress_value" type="number" min="0.01" max="99999999.99" step="0.01"></div>

@@ -1,0 +1,1281 @@
+{
+  "environment": {
+    "os": "macOS 15.6.1 arm64",
+    "chrome": "158.0.8127.107 (headless)",
+    "lighthouse": "13.6.0",
+    "axeCore": "4.14.0",
+    "playwright": "1.62.1",
+    "php": "8.5.12",
+    "postgresql": "17.10",
+    "profiles": "Lighthouse mobile default and desktop preset, simulated throttling, cold HTTP cache, authenticated workspace verified.",
+    "units": {
+      "fcp": "ms",
+      "lcp": "ms",
+      "tbt": "ms",
+      "speedIndex": "ms",
+      "cls": "unitless",
+      "staticBytes": "CDP encoded transfer bytes"
+    }
+  },
+  "before": {
+    "lighthouse": [
+      {
+        "path": "/login.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 240.877,
+        "lcp": 240.877,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 240.877,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/login.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 900.666,
+        "lcp": 900.666,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 900.666,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/register.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 240.627,
+        "lcp": 240.627,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 240.627,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/register.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 900.742,
+        "lcp": 900.742,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 900.742,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.242,
+        "lcp": 242.242,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 242.242,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 904.507,
+        "lcp": 1515.014,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 904.507,
+        "shiftElements": [
+          {
+            "score": 2.641102966310259e-05
+          },
+          {
+            "selector": "section > div.dashboard-layout > div.dashboard-main > section",
+            "score": 2.641102966310259e-05
+          }
+        ],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 904.063,
+        "lcp": 1515.126,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 904.063,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 241.777,
+        "lcp": 346.554,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 241.777,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.484,
+        "lcp": 1508.967,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.484,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.488,
+        "lcp": 1504.975,
+        "tbt": 0,
+        "cls": 0.011,
+        "speedIndex": 902.488,
+        "shiftElements": [
+          {
+            "score": 0.01100142970202188
+          },
+          {
+            "selector": "main#content > section > div.panel > div#tasks-results",
+            "score": 0.01100142970202188
+          }
+        ],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/goals",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.404,
+        "lcp": 340.808,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 242.404,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/goals",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 903.833,
+        "lcp": 1507.666,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 903.833,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/progress",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 244.084,
+        "lcp": 346.168,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 244.084,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/progress",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 903.174,
+        "lcp": 1509.348,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 903.174,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      }
+    ],
+    "network": {
+      "/index.php/dashboard": {
+        "cold": {
+          "apiRequests": 4,
+          "staticRequests": 9,
+          "staticBytes": 63449,
+          "staticStatuses": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            304
+          ]
+        },
+        "warm": {
+          "apiRequests": 4,
+          "staticRequests": 8,
+          "staticBytes": 3551,
+          "staticStatuses": [
+            304,
+            304,
+            304,
+            304,
+            304,
+            304,
+            304,
+            304
+          ]
+        }
+      },
+      "/index.php/tasks": {
+        "cold": {
+          "apiRequests": 3,
+          "staticRequests": 9,
+          "staticBytes": 63449,
+          "staticStatuses": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            304
+          ]
+        },
+        "warm": {
+          "apiRequests": 3,
+          "staticRequests": 8,
+          "staticBytes": 3551,
+          "staticStatuses": [
+            304,
+            304,
+            304,
+            304,
+            304,
+            304,
+            304,
+            304
+          ]
+        }
+      }
+    },
+    "axe": [
+      {
+        "state": "Login",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 24,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Login",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 24,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Registration",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 25,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Registration",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 25,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Dashboard",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 25,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Dashboard",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 25,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "My Tasks",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 30,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "My Tasks",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 30,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Goals",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 25,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Goals",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 25,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Progress",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 23,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Progress",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 23,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Task edit dialog",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 19,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Task edit dialog",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 19,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Progress dialog",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 18,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Progress dialog",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 18,
+        "needsReview": [],
+        "violations": []
+      }
+    ],
+    "interactionProbes": {
+      "passwordMismatch": {
+        "invalid": null,
+        "describedBy": null,
+        "focused": true
+      },
+      "focusAfterEdit": "BODY",
+      "taskStatusRegion": 0
+    },
+    "inputBorder": {
+      "background": "rgb(228, 237, 255)",
+      "border": "rgb(135, 147, 174)",
+      "contrastRatio": 2.62
+    }
+  },
+  "after": {
+    "lighthouse": [
+      {
+        "path": "/login.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 240.6,
+        "lcp": 240.6,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 240.6,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/login.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 900.607,
+        "lcp": 900.607,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 900.607,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/register.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 240.859,
+        "lcp": 240.859,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 240.859,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/register.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 900.927,
+        "lcp": 900.927,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 900.927,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.32,
+        "lcp": 382.639,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 242.32,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 903.018,
+        "lcp": 903.018,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 903.018,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 904.308,
+        "lcp": 904.308,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 904.308,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 243.811,
+        "lcp": 243.811,
+        "tbt": 0,
+        "cls": 0.012,
+        "speedIndex": 243.811,
+        "shiftElements": [
+          {
+            "score": 0.01176630184163675
+          },
+          {
+            "selector": "main#content > section > div.panel > div#tasks-results",
+            "score": 0.01176630184163675
+          }
+        ],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.543,
+        "lcp": 1659.086,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.543,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.864,
+        "lcp": 1659.728,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.864,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/goals",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 241.84,
+        "lcp": 379.68,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 241.84,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/goals",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.83,
+        "lcp": 1655.659,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.83,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/progress",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 243.216,
+        "lcp": 384.433,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 243.216,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/progress",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.291,
+        "lcp": 1657.581,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.291,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      }
+    ],
+    "network": {
+      "/index.php/dashboard": {
+        "cold": {
+          "apiRequests": 4,
+          "staticRequests": 9,
+          "staticBytes": 66364,
+          "staticStatuses": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            304
+          ]
+        },
+        "warm": {
+          "apiRequests": 4,
+          "staticRequests": 8,
+          "staticBytes": 3551,
+          "staticStatuses": [
+            304,
+            304,
+            304,
+            304,
+            304,
+            304,
+            304,
+            304
+          ]
+        }
+      },
+      "/index.php/tasks": {
+        "cold": {
+          "apiRequests": 3,
+          "staticRequests": 9,
+          "staticBytes": 66364,
+          "staticStatuses": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            304
+          ]
+        },
+        "warm": {
+          "apiRequests": 3,
+          "staticRequests": 8,
+          "staticBytes": 3551,
+          "staticStatuses": [
+            304,
+            304,
+            304,
+            304,
+            304,
+            304,
+            304,
+            304
+          ]
+        }
+      }
+    },
+    "axe": [
+      {
+        "state": "Login",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 24,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Login",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 24,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Registration",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 25,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Registration",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 25,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Dashboard",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 25,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Dashboard",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 25,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "My Tasks",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 30,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "My Tasks",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 30,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Goals",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 25,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Goals",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 25,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Progress",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 23,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Progress",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 23,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Task edit dialog",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 19,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Task edit dialog",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 19,
+        "needsReview": [],
+        "violations": []
+      },
+      {
+        "state": "Progress dialog",
+        "viewportWidth": 320,
+        "documentWidth": 320,
+        "passedRules": 18,
+        "needsReview": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "Progress dialog",
+        "viewportWidth": 1440,
+        "documentWidth": 1440,
+        "passedRules": 18,
+        "needsReview": [],
+        "violations": []
+      }
+    ],
+    "interactionProbes": {
+      "passwordMismatch": {
+        "invalid": "true",
+        "describedBy": "confirm-password-error",
+        "focused": true
+      },
+      "focusAfterEdit": "tasks-heading",
+      "taskStatusRegion": 1
+    },
+    "inputBorder": {
+      "background": "rgb(228, 237, 255)",
+      "border": "rgb(114, 100, 132)",
+      "contrastRatio": 4.61
+    }
+  },
+  "interimAfter": {
+    "note": "First post-change audits, before giving the task empty-state announcement distinct wording.",
+    "lighthouse": [
+      {
+        "path": "/login.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 240.81,
+        "lcp": 240.81,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 240.81,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/login.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 900.714,
+        "lcp": 900.714,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 900.714,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/register.html",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 240.625,
+        "lcp": 240.625,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 240.625,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/register.html",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 900.807,
+        "lcp": 900.807,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 900.807,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 241.215,
+        "lcp": 379.43,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 241.215,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.498,
+        "lcp": 1659.995,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.498,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/dashboard",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.976,
+        "lcp": 1660.953,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.976,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.792,
+        "lcp": 381.584,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 242.792,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 903.119,
+        "lcp": 1660.238,
+        "tbt": 0,
+        "cls": 0.011,
+        "speedIndex": 903.119,
+        "shiftElements": [
+          {
+            "score": 0.01077614445215112
+          },
+          {
+            "selector": "main#content > section > div.panel > div#tasks-results",
+            "score": 0.01077614445215112
+          }
+        ],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/tasks",
+        "profile": "mobile",
+        "trial": 2,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.533,
+        "lcp": 1658.066,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.533,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/goals",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.871,
+        "lcp": 381.743,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 242.871,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/goals",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.158,
+        "lcp": 1654.316,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.158,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/progress",
+        "profile": "desktop",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 242.298,
+        "lcp": 382.597,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 242.298,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      },
+      {
+        "path": "/index.php/progress",
+        "profile": "mobile",
+        "trial": 1,
+        "lighthouse": "13.6.0",
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "fcp": 902.7,
+        "lcp": 1658.4,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 902.7,
+        "shiftElements": [],
+        "accessibilityFindings": []
+      }
+    ]
+  },
+  "responsiveChecks": [
+    {
+      "width": 320,
+      "height": 900,
+      "pagesPassed": 6,
+      "dialogsPassed": 3
+    },
+    {
+      "width": 375,
+      "height": 900,
+      "pagesPassed": 6,
+      "dialogsPassed": 3
+    },
+    {
+      "width": 390,
+      "height": 900,
+      "pagesPassed": 6,
+      "dialogsPassed": 3
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "pagesPassed": 6,
+      "dialogsPassed": 3
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "pagesPassed": 6,
+      "dialogsPassed": 3
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "pagesPassed": 6,
+      "dialogsPassed": 3
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "pagesPassed": 6,
+      "dialogsPassed": 3
+    }
+  ],
+  "textResize": {
+    "percent": 200,
+    "rootFontPixels": 32,
+    "viewportWidth": 768,
+    "pagesPassed": 6,
+    "dialogsPassed": 3,
+    "method": "Root font size simulation in Chrome, separate from browser toolbar zoom."
+  },
+  "regressions": {
+    "PHP integration checks": {
+      "baselinePassed": 322,
+      "passed": 322,
+      "failed": 0
+    },
+    "PHP unit checks": {
+      "baselinePassed": 15,
+      "passed": 15,
+      "failed": 0
+    },
+    "Observability checks": {
+      "baselinePassed": 47,
+      "passed": 47,
+      "failed": 0
+    },
+    "Browser journeys": {
+      "baselinePassed": 4,
+      "passed": 6,
+      "failed": 0
+    },
+    "Chrome regression groups": {
+      "baselinePassed": 23,
+      "passed": 23,
+      "failed": 0
+    },
+    "Database outage groups": {
+      "baselinePassed": 2,
+      "passed": 2,
+      "failed": 0
+    }
+  }
+}

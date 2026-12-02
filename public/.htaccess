@@ -4,6 +4,18 @@ Options -Indexes -MultiViews
 DirectoryIndex index.php
 AcceptPathInfo On
 
+# PHP sends these headers for its own responses. Apache serves these forms directly.
+<IfModule mod_headers.c>
+    <FilesMatch "^(login|register)\.html$">
+        Header always set X-Content-Type-Options "nosniff"
+        Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+        Header always set Cache-Control "no-store"
+    </FilesMatch>
+    <FilesMatch "\.(css|js|svg)$">
+        Header always set Cache-Control "public, no-cache"
+    </FilesMatch>
+</IfModule>
+
 # The frontend uses index.php/api/... and therefore also works without mod_rewrite.
 <IfModule mod_rewrite.c>
     RewriteEngine On

@@ -16,6 +16,8 @@ export function message(text = '', error = false, id = 'message') {
 
 export async function run(button, action, pending, errorId = 'message') {
     if (button.disabled) return;
+    const focused = document.activeElement;
+    const shouldRestoreFocus = focused === button || button.form?.contains(focused);
     const label = button.textContent;
     button.disabled = true;
     if (pending) button.textContent = pending;
@@ -27,7 +29,17 @@ export async function run(button, action, pending, errorId = 'message') {
     } finally {
         button.disabled = false;
         button.textContent = label;
+        if (shouldRestoreFocus) restoreLostFocus(focused);
     }
+}
+
+// Native dialogs restore their opener. Recover only if disabling or replacing a control lost focus.
+function restoreLostFocus(preferred) {
+    if (document.activeElement !== document.body) return;
+    const target = preferred?.getClientRects().length && !preferred.disabled
+        ? preferred
+        : document.querySelector('[data-panel]:not([hidden]) h1[tabindex]');
+    target?.focus();
 }
 
 export function button(label, action, className = 'secondary') {
@@ -95,7 +107,14 @@ export async function loadSection(container, label, request, render, state = con
         render(result);
     } catch (error) {
         if (currentLoads.get(container) !== load) return;
-        state.replaceChildren(empty(error.message, () => loadSection(container, label, request, render, state), 'Retry'));
+        const failure = empty(error.message, control => {
+            const shouldRestoreFocus = document.activeElement === control;
+            loadSection(container, label, request, render, state).then(() => {
+                if (shouldRestoreFocus) restoreLostFocus(state.querySelector('button'));
+            });
+        }, 'Retry');
+        failure.firstElementChild.setAttribute('role', 'alert');
+        state.replaceChildren(failure);
     } finally {
         if (currentLoads.get(container) === load) container.removeAttribute('aria-busy');
     }
@@ -119,8 +138,15 @@ export function pagination(kind, load) {
     const label = byId(kind + '-page');
     let page = 1;
 
-    previous.addEventListener('click', () => load(page - 1));
-    next.addEventListener('click', () => load(page + 1));
+    async function changePage(control, number) {
+        const shouldRestoreFocus = document.activeElement === control;
+        await load(number);
+        if (shouldRestoreFocus) restoreLostFocus(control.disabled
+            ? controls.querySelector('button:not(:disabled)')
+            : control);
+    }
+    previous.addEventListener('click', () => changePage(previous, page - 1));
+    next.addEventListener('click', () => changePage(next, page + 1));
 
     return {
         get page() { return page; },
@@ -130,7 +156,8 @@ export function pagination(kind, load) {
             label.textContent = 'Page ' + page;
             controls.hidden = page === 1 && count === 0;
             previous.disabled = page === 1;
-            next.disabled = count < pageSize || result.lastPage === true;
+            const hasMore = result.has_more ?? (count === pageSize);
+            next.disabled = !hasMore || result.lastPage === true;
         }
     };
 }
@@ -159,8 +186,25 @@ export function confirmDelete(label, description) {
 
 export function requiredText(input, error) {
     if (input.value.trim()) return true;
-    input.setCustomValidity(error);
-    input.reportValidity();
-    input.setCustomValidity('');
+    fieldError(input, error);
     return false;
+}
+
+export function fieldError(input, error = '') {
+    byId(input.id + '-error').textContent = error;
+    if (error) {
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+    } else {
+        input.removeAttribute('aria-invalid');
+    }
+}
+
+export function connectFieldErrors(form) {
+    form.addEventListener('input', ({ target }) => {
+        if (target.getAttribute('aria-invalid') === 'true') fieldError(target);
+    });
+    form.addEventListener('reset', () => {
+        for (const input of form.querySelectorAll('[aria-invalid="true"]')) fieldError(input);
+    });
 }
